@@ -1,0 +1,646 @@
+time="2026-07-06T10:57:35+05:30" level=warning msg="/Users/tusharmendiratta/FASTAG_MLFF/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Image fastag_mlff-app Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 542B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 391B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.11-slim
+#3 DONE 1.9s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/python:3.11-slim@sha256:b27df5841f3355e9473f9a516d38a6783b6c8dfeacaf2d14a240f443b368ddb6
+#5 resolve docker.io/library/python:3.11-slim@sha256:b27df5841f3355e9473f9a516d38a6783b6c8dfeacaf2d14a240f443b368ddb6 done
+#5 DONE 0.0s
+
+#6 [2/5] WORKDIR /app
+#6 CACHED
+
+#7 [internal] load build context
+#7 transferring context: 3.78MB 2.1s done
+#7 DONE 2.4s
+
+#8 [3/5] RUN apt-get update && apt-get install -y     libgl1     libglib2.0-0     libsm6     libxext6     libxrender-dev     libxcb1     && rm -rf /var/lib/apt/lists/*
+#8 0.797 Hit:1 http://deb.debian.org/debian trixie InRelease
+#8 0.802 Get:2 http://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+#8 0.815 Get:3 http://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+#8 0.841 Get:4 http://deb.debian.org/debian trixie/main arm64 Packages [9608 kB]
+#8 2.961 Get:5 http://deb.debian.org/debian trixie-updates/main arm64 Packages [5404 B]
+#8 2.962 Get:6 http://deb.debian.org/debian-security trixie-security/main arm64 Packages [225 kB]
+#8 4.167 Fetched 9929 kB in 4s (2525 kB/s)
+#8 4.167 Reading package lists...
+#8 4.698 Reading package lists...
+#8 5.173 Building dependency tree...
+#8 5.280 Reading state information...
+#8 5.446 The following additional packages will be installed:
+#8 5.446   libatomic1 libdrm-amdgpu1 libdrm-common libdrm2 libedit2 libelf1t64
+#8 5.446   libexpat1 libgbm1 libgl1-mesa-dri libglib2.0-data libglvnd0 libglx-mesa0
+#8 5.447   libglx0 libice6 libllvm19 libsensors-config libsensors5 libvulkan1
+#8 5.447   libwayland-client0 libwayland-server0 libx11-6 libx11-data libx11-dev
+#8 5.447   libx11-xcb1 libxau-dev libxau6 libxcb-dri3-0 libxcb-glx0 libxcb-present0
+#8 5.447   libxcb-randr0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb1-dev
+#8 5.447   libxdmcp-dev libxdmcp6 libxml2 libxrender1 libxshmfence1 libxxf86vm1 libz3-4
+#8 5.447   mesa-libgallium mesa-vulkan-drivers shared-mime-info x11-common x11proto-dev
+#8 5.447   xdg-user-dirs xorg-sgml-doctools xtrans-dev
+#8 5.448 Suggested packages:
+#8 5.448   low-memory-monitor lm-sensors libx11-doc libxcb-doc
+#8 5.791 The following NEW packages will be installed:
+#8 5.791   libatomic1 libdrm-amdgpu1 libdrm-common libdrm2 libedit2 libelf1t64
+#8 5.791   libexpat1 libgbm1 libgl1 libgl1-mesa-dri libglib2.0-0t64 libglib2.0-data
+#8 5.792   libglvnd0 libglx-mesa0 libglx0 libice6 libllvm19 libsensors-config
+#8 5.792   libsensors5 libsm6 libvulkan1 libwayland-client0 libwayland-server0 libx11-6
+#8 5.792   libx11-data libx11-dev libx11-xcb1 libxau-dev libxau6 libxcb-dri3-0
+#8 5.792   libxcb-glx0 libxcb-present0 libxcb-randr0 libxcb-shm0 libxcb-sync1
+#8 5.792   libxcb-xfixes0 libxcb1 libxcb1-dev libxdmcp-dev libxdmcp6 libxext6 libxml2
+#8 5.792   libxrender-dev libxrender1 libxshmfence1 libxxf86vm1 libz3-4 mesa-libgallium
+#8 5.792   mesa-vulkan-drivers shared-mime-info x11-common x11proto-dev xdg-user-dirs
+#8 5.792   xorg-sgml-doctools xtrans-dev
+#8 5.834 0 upgraded, 55 newly installed, 0 to remove and 0 not upgraded.
+#8 5.834 Need to get 60.1 MB of archives.
+#8 5.834 After this operation, 302 MB of additional disk space will be used.
+#8 5.834 Get:1 http://deb.debian.org/debian trixie/main arm64 libexpat1 arm64 2.7.1-2 [93.3 kB]
+#8 5.883 Get:2 http://deb.debian.org/debian trixie/main arm64 libatomic1 arm64 14.2.0-19 [10.1 kB]
+#8 5.887 Get:3 http://deb.debian.org/debian trixie/main arm64 libdrm-common all 2.4.124-2 [8288 B]
+#8 5.900 Get:4 http://deb.debian.org/debian trixie/main arm64 libdrm2 arm64 2.4.124-2 [38.3 kB]
+#8 5.975 Get:5 http://deb.debian.org/debian trixie/main arm64 libdrm-amdgpu1 arm64 2.4.124-2 [21.8 kB]
+#8 6.028 Get:6 http://deb.debian.org/debian trixie/main arm64 libedit2 arm64 3.1-20250104-1 [89.3 kB]
+#8 6.136 Get:7 http://deb.debian.org/debian trixie/main arm64 libelf1t64 arm64 0.192-4 [189 kB]
+#8 6.282 Get:8 http://deb.debian.org/debian trixie/main arm64 libwayland-server0 arm64 1.23.1-3 [33.7 kB]
+#8 6.320 Get:9 http://deb.debian.org/debian trixie/main arm64 libxml2 arm64 2.12.7+dfsg+really2.9.14-2.1+deb13u2 [630 kB]
+#8 7.171 Get:10 http://deb.debian.org/debian trixie/main arm64 libz3-4 arm64 4.13.3-1 [7507 kB]
+#8 13.22 Get:11 http://deb.debian.org/debian trixie/main arm64 libllvm19 arm64 1:19.1.7-3+b1 [23.3 MB]
+#8 23.34 Get:12 http://deb.debian.org/debian trixie/main arm64 libsensors-config all 1:3.6.2-2 [16.2 kB]
+#8 23.35 Get:13 http://deb.debian.org/debian trixie/main arm64 libsensors5 arm64 1:3.6.2-2 [36.4 kB]
+#8 23.36 Get:14 http://deb.debian.org/debian trixie/main arm64 libxau6 arm64 1:1.0.11-1 [20.6 kB]
+#8 23.42 Get:15 http://deb.debian.org/debian trixie/main arm64 libxdmcp6 arm64 1:1.1.5-1 [27.8 kB]
+#8 23.44 Get:16 http://deb.debian.org/debian trixie/main arm64 libxcb1 arm64 1.17.0-2+b1 [143 kB]
+#8 24.01 Get:17 http://deb.debian.org/debian trixie/main arm64 libx11-data all 2:1.8.12-1 [343 kB]
+#8 24.23 Get:18 http://deb.debian.org/debian trixie/main arm64 libx11-6 arm64 2:1.8.12-1 [795 kB]
+#8 24.54 Get:19 http://deb.debian.org/debian trixie/main arm64 libx11-xcb1 arm64 2:1.8.12-1 [247 kB]
+#8 24.66 Get:20 http://deb.debian.org/debian trixie/main arm64 libxcb-dri3-0 arm64 1.17.0-2+b1 [107 kB]
+#8 24.74 Get:21 http://deb.debian.org/debian trixie/main arm64 libxcb-present0 arm64 1.17.0-2+b1 [106 kB]
+#8 24.80 Get:22 http://deb.debian.org/debian trixie/main arm64 libxcb-randr0 arm64 1.17.0-2+b1 [117 kB]
+#8 24.92 Get:23 http://deb.debian.org/debian trixie/main arm64 libxcb-sync1 arm64 1.17.0-2+b1 [109 kB]
+#8 25.01 Get:24 http://deb.debian.org/debian trixie/main arm64 libxcb-xfixes0 arm64 1.17.0-2+b1 [110 kB]
+#8 25.04 Get:25 http://deb.debian.org/debian trixie/main arm64 libxshmfence1 arm64 1.3.3-1 [11.1 kB]
+#8 25.05 Get:26 http://deb.debian.org/debian trixie/main arm64 mesa-libgallium arm64 25.0.7-2 [8032 kB]
+#8 28.72 Get:27 http://deb.debian.org/debian trixie/main arm64 libgbm1 arm64 25.0.7-2 [43.9 kB]
+#8 28.75 Get:28 http://deb.debian.org/debian trixie/main arm64 libglvnd0 arm64 1.7.0-1+b2 [41.6 kB]
+#8 28.78 Get:29 http://deb.debian.org/debian trixie/main arm64 libxcb-glx0 arm64 1.17.0-2+b1 [123 kB]
+#8 28.83 Get:30 http://deb.debian.org/debian trixie/main arm64 libxcb-shm0 arm64 1.17.0-2+b1 [105 kB]
+#8 28.86 Get:31 http://deb.debian.org/debian trixie/main arm64 libxext6 arm64 2:1.3.4-1+b3 [49.2 kB]
+#8 28.87 Get:32 http://deb.debian.org/debian trixie/main arm64 libxxf86vm1 arm64 1:1.1.4-1+b4 [19.2 kB]
+#8 28.88 Get:33 http://deb.debian.org/debian trixie/main arm64 libvulkan1 arm64 1.4.309.0-1 [127 kB]
+#8 28.92 Get:34 http://deb.debian.org/debian trixie/main arm64 libgl1-mesa-dri arm64 25.0.7-2 [45.8 kB]
+#8 28.96 Get:35 http://deb.debian.org/debian trixie/main arm64 libglx-mesa0 arm64 25.0.7-2 [142 kB]
+#8 28.99 Get:36 http://deb.debian.org/debian trixie/main arm64 libglx0 arm64 1.7.0-1+b2 [31.1 kB]
+#8 29.00 Get:37 http://deb.debian.org/debian trixie/main arm64 libgl1 arm64 1.7.0-1+b2 [90.9 kB]
+#8 29.05 Get:38 http://deb.debian.org/debian trixie/main arm64 libglib2.0-0t64 arm64 2.84.4-3~deb13u3 [1428 kB]
+#8 29.53 Get:39 http://deb.debian.org/debian trixie/main arm64 libglib2.0-data all 2.84.4-3~deb13u3 [1287 kB]
+#8 29.97 Get:40 http://deb.debian.org/debian trixie/main arm64 x11-common all 1:7.7+24+deb13u1 [217 kB]
+#8 30.06 Get:41 http://deb.debian.org/debian trixie/main arm64 libice6 arm64 2:1.1.1-1 [62.1 kB]
+#8 30.08 Get:42 http://deb.debian.org/debian trixie/main arm64 libsm6 arm64 2:1.2.6-1 [36.4 kB]
+#8 30.10 Get:43 http://deb.debian.org/debian trixie/main arm64 libwayland-client0 arm64 1.23.1-3 [26.1 kB]
+#8 30.12 Get:44 http://deb.debian.org/debian trixie/main arm64 xorg-sgml-doctools all 1:1.11-1.1 [22.1 kB]
+#8 30.17 Get:45 http://deb.debian.org/debian trixie/main arm64 x11proto-dev all 2024.1-1 [603 kB]
+#8 30.42 Get:46 http://deb.debian.org/debian trixie/main arm64 libxau-dev arm64 1:1.0.11-1 [23.9 kB]
+#8 30.46 Get:47 http://deb.debian.org/debian trixie/main arm64 libxdmcp-dev arm64 1:1.1.5-1 [44.2 kB]
+#8 30.48 Get:48 http://deb.debian.org/debian trixie/main arm64 xtrans-dev all 1.4.0-1 [98.7 kB]
+#8 30.89 Get:49 http://deb.debian.org/debian trixie/main arm64 libxcb1-dev arm64 1.17.0-2+b1 [182 kB]
+#8 31.48 Get:50 http://deb.debian.org/debian trixie/main arm64 libx11-dev arm64 2:1.8.12-1 [883 kB]
+#8 32.15 Get:51 http://deb.debian.org/debian trixie/main arm64 libxrender1 arm64 1:0.9.12-1 [27.0 kB]
+#8 32.17 Get:52 http://deb.debian.org/debian trixie/main arm64 libxrender-dev arm64 1:0.9.12-1 [38.8 kB]
+#8 32.24 Get:53 http://deb.debian.org/debian trixie/main arm64 mesa-vulkan-drivers arm64 25.0.7-2 [11.4 MB]
+#8 42.62 Get:54 http://deb.debian.org/debian trixie/main arm64 shared-mime-info arm64 2.4-5+b2 [756 kB]
+#8 42.82 Get:55 http://deb.debian.org/debian trixie/main arm64 xdg-user-dirs arm64 0.18-2 [53.2 kB]
+#8 43.04 debconf: unable to initialize frontend: Dialog
+#8 43.04 debconf: (TERM is not set, so the dialog frontend is not usable.)
+#8 43.04 debconf: falling back to frontend: Readline
+#8 43.04 debconf: unable to initialize frontend: Readline
+#8 43.04 debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/aarch64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/aarch64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/aarch64-linux-gnu/perl-base /usr/lib/aarch64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 55.)
+#8 43.04 debconf: falling back to frontend: Teletype
+#8 43.04 debconf: unable to initialize frontend: Teletype
+#8 43.04 debconf: (This frontend requires a controlling tty.)
+#8 43.04 debconf: falling back to frontend: Noninteractive
+#8 44.05 Fetched 60.1 MB in 37s (1622 kB/s)
+#8 44.07 Selecting previously unselected package libexpat1:arm64.
+#8 44.07 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5642 files and directories currently installed.)
+#8 44.08 Preparing to unpack .../00-libexpat1_2.7.1-2_arm64.deb ...
+#8 44.09 Unpacking libexpat1:arm64 (2.7.1-2) ...
+#8 44.11 Selecting previously unselected package libatomic1:arm64.
+#8 44.11 Preparing to unpack .../01-libatomic1_14.2.0-19_arm64.deb ...
+#8 44.11 Unpacking libatomic1:arm64 (14.2.0-19) ...
+#8 44.12 Selecting previously unselected package libdrm-common.
+#8 44.12 Preparing to unpack .../02-libdrm-common_2.4.124-2_all.deb ...
+#8 44.13 Unpacking libdrm-common (2.4.124-2) ...
+#8 44.14 Selecting previously unselected package libdrm2:arm64.
+#8 44.14 Preparing to unpack .../03-libdrm2_2.4.124-2_arm64.deb ...
+#8 44.14 Unpacking libdrm2:arm64 (2.4.124-2) ...
+#8 44.16 Selecting previously unselected package libdrm-amdgpu1:arm64.
+#8 44.16 Preparing to unpack .../04-libdrm-amdgpu1_2.4.124-2_arm64.deb ...
+#8 44.16 Unpacking libdrm-amdgpu1:arm64 (2.4.124-2) ...
+#8 44.17 Selecting previously unselected package libedit2:arm64.
+#8 44.17 Preparing to unpack .../05-libedit2_3.1-20250104-1_arm64.deb ...
+#8 44.17 Unpacking libedit2:arm64 (3.1-20250104-1) ...
+#8 44.19 Selecting previously unselected package libelf1t64:arm64.
+#8 44.19 Preparing to unpack .../06-libelf1t64_0.192-4_arm64.deb ...
+#8 44.19 Unpacking libelf1t64:arm64 (0.192-4) ...
+#8 44.22 Selecting previously unselected package libwayland-server0:arm64.
+#8 44.22 Preparing to unpack .../07-libwayland-server0_1.23.1-3_arm64.deb ...
+#8 44.23 Unpacking libwayland-server0:arm64 (1.23.1-3) ...
+#8 44.24 Selecting previously unselected package libxml2:arm64.
+#8 44.24 Preparing to unpack .../08-libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u2_arm64.deb ...
+#8 44.24 Unpacking libxml2:arm64 (2.12.7+dfsg+really2.9.14-2.1+deb13u2) ...
+#8 44.30 Selecting previously unselected package libz3-4:arm64.
+#8 44.30 Preparing to unpack .../09-libz3-4_4.13.3-1_arm64.deb ...
+#8 44.30 Unpacking libz3-4:arm64 (4.13.3-1) ...
+#8 44.86 Selecting previously unselected package libllvm19:arm64.
+#8 44.86 Preparing to unpack .../10-libllvm19_1%3a19.1.7-3+b1_arm64.deb ...
+#8 44.86 Unpacking libllvm19:arm64 (1:19.1.7-3+b1) ...
+#8 45.82 Selecting previously unselected package libsensors-config.
+#8 45.82 Preparing to unpack .../11-libsensors-config_1%3a3.6.2-2_all.deb ...
+#8 45.83 Unpacking libsensors-config (1:3.6.2-2) ...
+#8 45.84 Selecting previously unselected package libsensors5:arm64.
+#8 45.85 Preparing to unpack .../12-libsensors5_1%3a3.6.2-2_arm64.deb ...
+#8 45.85 Unpacking libsensors5:arm64 (1:3.6.2-2) ...
+#8 45.86 Selecting previously unselected package libxau6:arm64.
+#8 45.86 Preparing to unpack .../13-libxau6_1%3a1.0.11-1_arm64.deb ...
+#8 45.87 Unpacking libxau6:arm64 (1:1.0.11-1) ...
+#8 45.88 Selecting previously unselected package libxdmcp6:arm64.
+#8 45.88 Preparing to unpack .../14-libxdmcp6_1%3a1.1.5-1_arm64.deb ...
+#8 45.88 Unpacking libxdmcp6:arm64 (1:1.1.5-1) ...
+#8 45.90 Selecting previously unselected package libxcb1:arm64.
+#8 45.90 Preparing to unpack .../15-libxcb1_1.17.0-2+b1_arm64.deb ...
+#8 45.90 Unpacking libxcb1:arm64 (1.17.0-2+b1) ...
+#8 45.91 Selecting previously unselected package libx11-data.
+#8 45.92 Preparing to unpack .../16-libx11-data_2%3a1.8.12-1_all.deb ...
+#8 45.92 Unpacking libx11-data (2:1.8.12-1) ...
+#8 45.96 Selecting previously unselected package libx11-6:arm64.
+#8 45.96 Preparing to unpack .../17-libx11-6_2%3a1.8.12-1_arm64.deb ...
+#8 45.96 Unpacking libx11-6:arm64 (2:1.8.12-1) ...
+#8 46.02 Selecting previously unselected package libx11-xcb1:arm64.
+#8 46.02 Preparing to unpack .../18-libx11-xcb1_2%3a1.8.12-1_arm64.deb ...
+#8 46.02 Unpacking libx11-xcb1:arm64 (2:1.8.12-1) ...
+#8 46.05 Selecting previously unselected package libxcb-dri3-0:arm64.
+#8 46.05 Preparing to unpack .../19-libxcb-dri3-0_1.17.0-2+b1_arm64.deb ...
+#8 46.05 Unpacking libxcb-dri3-0:arm64 (1.17.0-2+b1) ...
+#8 46.07 Selecting previously unselected package libxcb-present0:arm64.
+#8 46.07 Preparing to unpack .../20-libxcb-present0_1.17.0-2+b1_arm64.deb ...
+#8 46.07 Unpacking libxcb-present0:arm64 (1.17.0-2+b1) ...
+#8 46.09 Selecting previously unselected package libxcb-randr0:arm64.
+#8 46.09 Preparing to unpack .../21-libxcb-randr0_1.17.0-2+b1_arm64.deb ...
+#8 46.09 Unpacking libxcb-randr0:arm64 (1.17.0-2+b1) ...
+#8 46.11 Selecting previously unselected package libxcb-sync1:arm64.
+#8 46.11 Preparing to unpack .../22-libxcb-sync1_1.17.0-2+b1_arm64.deb ...
+#8 46.12 Unpacking libxcb-sync1:arm64 (1.17.0-2+b1) ...
+#8 46.15 Selecting previously unselected package libxcb-xfixes0:arm64.
+#8 46.15 Preparing to unpack .../23-libxcb-xfixes0_1.17.0-2+b1_arm64.deb ...
+#8 46.15 Unpacking libxcb-xfixes0:arm64 (1.17.0-2+b1) ...
+#8 46.17 Selecting previously unselected package libxshmfence1:arm64.
+#8 46.17 Preparing to unpack .../24-libxshmfence1_1.3.3-1_arm64.deb ...
+#8 46.17 Unpacking libxshmfence1:arm64 (1.3.3-1) ...
+#8 46.19 Selecting previously unselected package mesa-libgallium:arm64.
+#8 46.19 Preparing to unpack .../25-mesa-libgallium_25.0.7-2_arm64.deb ...
+#8 46.19 Unpacking mesa-libgallium:arm64 (25.0.7-2) ...
+#8 46.79 Selecting previously unselected package libgbm1:arm64.
+#8 46.79 Preparing to unpack .../26-libgbm1_25.0.7-2_arm64.deb ...
+#8 46.79 Unpacking libgbm1:arm64 (25.0.7-2) ...
+#8 46.81 Selecting previously unselected package libglvnd0:arm64.
+#8 46.81 Preparing to unpack .../27-libglvnd0_1.7.0-1+b2_arm64.deb ...
+#8 46.81 Unpacking libglvnd0:arm64 (1.7.0-1+b2) ...
+#8 46.83 Selecting previously unselected package libxcb-glx0:arm64.
+#8 46.83 Preparing to unpack .../28-libxcb-glx0_1.17.0-2+b1_arm64.deb ...
+#8 46.83 Unpacking libxcb-glx0:arm64 (1.17.0-2+b1) ...
+#8 46.85 Selecting previously unselected package libxcb-shm0:arm64.
+#8 46.86 Preparing to unpack .../29-libxcb-shm0_1.17.0-2+b1_arm64.deb ...
+#8 46.86 Unpacking libxcb-shm0:arm64 (1.17.0-2+b1) ...
+#8 46.88 Selecting previously unselected package libxext6:arm64.
+#8 46.88 Preparing to unpack .../30-libxext6_2%3a1.3.4-1+b3_arm64.deb ...
+#8 46.88 Unpacking libxext6:arm64 (2:1.3.4-1+b3) ...
+#8 46.89 Selecting previously unselected package libxxf86vm1:arm64.
+#8 46.90 Preparing to unpack .../31-libxxf86vm1_1%3a1.1.4-1+b4_arm64.deb ...
+#8 46.90 Unpacking libxxf86vm1:arm64 (1:1.1.4-1+b4) ...
+#8 46.91 Selecting previously unselected package libvulkan1:arm64.
+#8 46.91 Preparing to unpack .../32-libvulkan1_1.4.309.0-1_arm64.deb ...
+#8 46.91 Unpacking libvulkan1:arm64 (1.4.309.0-1) ...
+#8 46.94 Selecting previously unselected package libgl1-mesa-dri:arm64.
+#8 46.94 Preparing to unpack .../33-libgl1-mesa-dri_25.0.7-2_arm64.deb ...
+#8 46.94 Unpacking libgl1-mesa-dri:arm64 (25.0.7-2) ...
+#8 46.96 Selecting previously unselected package libglx-mesa0:arm64.
+#8 46.96 Preparing to unpack .../34-libglx-mesa0_25.0.7-2_arm64.deb ...
+#8 46.96 Unpacking libglx-mesa0:arm64 (25.0.7-2) ...
+#8 46.99 Selecting previously unselected package libglx0:arm64.
+#8 46.99 Preparing to unpack .../35-libglx0_1.7.0-1+b2_arm64.deb ...
+#8 46.99 Unpacking libglx0:arm64 (1.7.0-1+b2) ...
+#8 47.00 Selecting previously unselected package libgl1:arm64.
+#8 47.00 Preparing to unpack .../36-libgl1_1.7.0-1+b2_arm64.deb ...
+#8 47.01 Unpacking libgl1:arm64 (1.7.0-1+b2) ...
+#8 47.03 Selecting previously unselected package libglib2.0-0t64:arm64.
+#8 47.03 Preparing to unpack .../37-libglib2.0-0t64_2.84.4-3~deb13u3_arm64.deb ...
+#8 47.04 Unpacking libglib2.0-0t64:arm64 (2.84.4-3~deb13u3) ...
+#8 47.15 Selecting previously unselected package libglib2.0-data.
+#8 47.15 Preparing to unpack .../38-libglib2.0-data_2.84.4-3~deb13u3_all.deb ...
+#8 47.15 Unpacking libglib2.0-data (2.84.4-3~deb13u3) ...
+#8 47.28 Selecting previously unselected package x11-common.
+#8 47.29 Preparing to unpack .../39-x11-common_1%3a7.7+24+deb13u1_all.deb ...
+#8 47.29 Unpacking x11-common (1:7.7+24+deb13u1) ...
+#8 47.31 Selecting previously unselected package libice6:arm64.
+#8 47.31 Preparing to unpack .../40-libice6_2%3a1.1.1-1_arm64.deb ...
+#8 47.31 Unpacking libice6:arm64 (2:1.1.1-1) ...
+#8 47.33 Selecting previously unselected package libsm6:arm64.
+#8 47.33 Preparing to unpack .../41-libsm6_2%3a1.2.6-1_arm64.deb ...
+#8 47.33 Unpacking libsm6:arm64 (2:1.2.6-1) ...
+#8 47.35 Selecting previously unselected package libwayland-client0:arm64.
+#8 47.35 Preparing to unpack .../42-libwayland-client0_1.23.1-3_arm64.deb ...
+#8 47.35 Unpacking libwayland-client0:arm64 (1.23.1-3) ...
+#8 47.36 Selecting previously unselected package xorg-sgml-doctools.
+#8 47.36 Preparing to unpack .../43-xorg-sgml-doctools_1%3a1.11-1.1_all.deb ...
+#8 47.36 Unpacking xorg-sgml-doctools (1:1.11-1.1) ...
+#8 47.38 Selecting previously unselected package x11proto-dev.
+#8 47.38 Preparing to unpack .../44-x11proto-dev_2024.1-1_all.deb ...
+#8 47.38 Unpacking x11proto-dev (2024.1-1) ...
+#8 47.44 Selecting previously unselected package libxau-dev:arm64.
+#8 47.44 Preparing to unpack .../45-libxau-dev_1%3a1.0.11-1_arm64.deb ...
+#8 47.44 Unpacking libxau-dev:arm64 (1:1.0.11-1) ...
+#8 47.45 Selecting previously unselected package libxdmcp-dev:arm64.
+#8 47.45 Preparing to unpack .../46-libxdmcp-dev_1%3a1.1.5-1_arm64.deb ...
+#8 47.46 Unpacking libxdmcp-dev:arm64 (1:1.1.5-1) ...
+#8 47.47 Selecting previously unselected package xtrans-dev.
+#8 47.47 Preparing to unpack .../47-xtrans-dev_1.4.0-1_all.deb ...
+#8 47.47 Unpacking xtrans-dev (1.4.0-1) ...
+#8 47.49 Selecting previously unselected package libxcb1-dev:arm64.
+#8 47.49 Preparing to unpack .../48-libxcb1-dev_1.17.0-2+b1_arm64.deb ...
+#8 47.49 Unpacking libxcb1-dev:arm64 (1.17.0-2+b1) ...
+#8 47.52 Selecting previously unselected package libx11-dev:arm64.
+#8 47.52 Preparing to unpack .../49-libx11-dev_2%3a1.8.12-1_arm64.deb ...
+#8 47.52 Unpacking libx11-dev:arm64 (2:1.8.12-1) ...
+#8 47.59 Selecting previously unselected package libxrender1:arm64.
+#8 47.59 Preparing to unpack .../50-libxrender1_1%3a0.9.12-1_arm64.deb ...
+#8 47.59 Unpacking libxrender1:arm64 (1:0.9.12-1) ...
+#8 47.60 Selecting previously unselected package libxrender-dev:arm64.
+#8 47.60 Preparing to unpack .../51-libxrender-dev_1%3a0.9.12-1_arm64.deb ...
+#8 47.60 Unpacking libxrender-dev:arm64 (1:0.9.12-1) ...
+#8 47.62 Selecting previously unselected package mesa-vulkan-drivers:arm64.
+#8 47.62 Preparing to unpack .../52-mesa-vulkan-drivers_25.0.7-2_arm64.deb ...
+#8 47.62 Unpacking mesa-vulkan-drivers:arm64 (25.0.7-2) ...
+#8 48.17 Selecting previously unselected package shared-mime-info.
+#8 48.17 Preparing to unpack .../53-shared-mime-info_2.4-5+b2_arm64.deb ...
+#8 48.17 Unpacking shared-mime-info (2.4-5+b2) ...
+#8 48.26 Selecting previously unselected package xdg-user-dirs.
+#8 48.26 Preparing to unpack .../54-xdg-user-dirs_0.18-2_arm64.deb ...
+#8 48.26 Unpacking xdg-user-dirs (0.18-2) ...
+#8 48.28 Setting up libexpat1:arm64 (2.7.1-2) ...
+#8 48.29 Setting up libwayland-server0:arm64 (1.23.1-3) ...
+#8 48.29 Setting up libxau6:arm64 (1:1.0.11-1) ...
+#8 48.29 Setting up libxdmcp6:arm64 (1:1.1.5-1) ...
+#8 48.30 Setting up libxcb1:arm64 (1.17.0-2+b1) ...
+#8 48.30 Setting up libxcb-xfixes0:arm64 (1.17.0-2+b1) ...
+#8 48.30 Setting up xdg-user-dirs (0.18-2) ...
+#8 48.31 Setting up libglvnd0:arm64 (1.7.0-1+b2) ...
+#8 48.32 Setting up libxcb-glx0:arm64 (1.17.0-2+b1) ...
+#8 48.32 Setting up libedit2:arm64 (3.1-20250104-1) ...
+#8 48.32 Setting up x11-common (1:7.7+24+deb13u1) ...
+#8 48.39 debconf: unable to initialize frontend: Dialog
+#8 48.39 debconf: (TERM is not set, so the dialog frontend is not usable.)
+#8 48.39 debconf: falling back to frontend: Readline
+#8 48.39 debconf: unable to initialize frontend: Readline
+#8 48.39 debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/aarch64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/aarch64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/aarch64-linux-gnu/perl-base /usr/lib/aarch64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8.)
+#8 48.39 debconf: falling back to frontend: Teletype
+#8 48.39 debconf: unable to initialize frontend: Teletype
+#8 48.39 debconf: (This frontend requires a controlling tty.)
+#8 48.39 debconf: falling back to frontend: Noninteractive
+#8 48.40 invoke-rc.d: could not determine current runlevel
+#8 48.41 invoke-rc.d: policy-rc.d denied execution of start.
+#8 48.41 Setting up libsensors-config (1:3.6.2-2) ...
+#8 48.41 Setting up libxcb-shm0:arm64 (1.17.0-2+b1) ...
+#8 48.42 Setting up libelf1t64:arm64 (0.192-4) ...
+#8 48.42 Setting up libxcb-present0:arm64 (1.17.0-2+b1) ...
+#8 48.43 Setting up xtrans-dev (1.4.0-1) ...
+#8 48.43 Setting up libz3-4:arm64 (4.13.3-1) ...
+#8 48.43 Setting up libglib2.0-data (2.84.4-3~deb13u3) ...
+#8 48.44 Setting up libx11-data (2:1.8.12-1) ...
+#8 48.44 Setting up libxcb-sync1:arm64 (1.17.0-2+b1) ...
+#8 48.44 Setting up libatomic1:arm64 (14.2.0-19) ...
+#8 48.44 Setting up libsensors5:arm64 (1:3.6.2-2) ...
+#8 48.45 Setting up libvulkan1:arm64 (1.4.309.0-1) ...
+#8 48.45 Setting up libxshmfence1:arm64 (1.3.3-1) ...
+#8 48.46 Setting up libxcb-randr0:arm64 (1.17.0-2+b1) ...
+#8 48.46 Setting up libx11-6:arm64 (2:1.8.12-1) ...
+#8 48.46 Setting up xorg-sgml-doctools (1:1.11-1.1) ...
+#8 48.47 Setting up libdrm-common (2.4.124-2) ...
+#8 48.47 Setting up libxml2:arm64 (2.12.7+dfsg+really2.9.14-2.1+deb13u2) ...
+#8 48.47 Setting up libwayland-client0:arm64 (1.23.1-3) ...
+#8 48.48 Setting up x11proto-dev (2024.1-1) ...
+#8 48.48 Setting up libxcb-dri3-0:arm64 (1.17.0-2+b1) ...
+#8 48.48 Setting up libllvm19:arm64 (1:19.1.7-3+b1) ...
+#8 48.49 Setting up libx11-xcb1:arm64 (2:1.8.12-1) ...
+#8 48.49 Setting up libice6:arm64 (2:1.1.1-1) ...
+#8 48.49 Setting up libxau-dev:arm64 (1:1.0.11-1) ...
+#8 48.49 Setting up libxrender1:arm64 (1:0.9.12-1) ...
+#8 48.50 Setting up libxext6:arm64 (2:1.3.4-1+b3) ...
+#8 48.50 Setting up libxxf86vm1:arm64 (1:1.1.4-1+b4) ...
+#8 48.51 Setting up libxdmcp-dev:arm64 (1:1.1.5-1) ...
+#8 48.51 Setting up libglib2.0-0t64:arm64 (2.84.4-3~deb13u3) ...
+#8 48.52 No schema files found: doing nothing.
+#8 48.52 Setting up shared-mime-info (2.4-5+b2) ...
+#8 49.28 Setting up libdrm2:arm64 (2.4.124-2) ...
+#8 49.29 Setting up libsm6:arm64 (2:1.2.6-1) ...
+#8 49.29 Setting up libdrm-amdgpu1:arm64 (2.4.124-2) ...
+#8 49.29 Setting up mesa-vulkan-drivers:arm64 (25.0.7-2) ...
+#8 49.30 Setting up mesa-libgallium:arm64 (25.0.7-2) ...
+#8 49.30 Setting up libxcb1-dev:arm64 (1.17.0-2+b1) ...
+#8 49.30 Setting up libgbm1:arm64 (25.0.7-2) ...
+#8 49.31 Setting up libgl1-mesa-dri:arm64 (25.0.7-2) ...
+#8 49.31 Setting up libx11-dev:arm64 (2:1.8.12-1) ...
+#8 49.32 Setting up libxrender-dev:arm64 (1:0.9.12-1) ...
+#8 49.32 Setting up libglx-mesa0:arm64 (25.0.7-2) ...
+#8 49.33 Setting up libglx0:arm64 (1.7.0-1+b2) ...
+#8 49.33 Setting up libgl1:arm64 (1.7.0-1+b2) ...
+#8 49.33 Processing triggers for libc-bin (2.41-12+deb13u3) ...
+#8 DONE 49.6s
+
+#9 [4/5] COPY . .
+#9 DONE 8.4s
+
+#10 [5/5] RUN pip install --no-cache-dir -r requirements.txt
+#10 1.951 Collecting annotated-doc==0.0.4 (from -r requirements.txt (line 1))
+#10 2.124   Downloading annotated_doc-0.0.4-py3-none-any.whl.metadata (6.6 kB)
+#10 2.147 Collecting annotated-types==0.7.0 (from -r requirements.txt (line 2))
+#10 2.158   Downloading annotated_types-0.7.0-py3-none-any.whl.metadata (15 kB)
+#10 2.198 Collecting anyio==4.14.0 (from -r requirements.txt (line 3))
+#10 2.209   Downloading anyio-4.14.0-py3-none-any.whl.metadata (4.6 kB)
+#10 2.242 Collecting certifi==2026.6.17 (from -r requirements.txt (line 4))
+#10 2.252   Downloading certifi-2026.6.17-py3-none-any.whl.metadata (2.5 kB)
+#10 2.386 Collecting charset-normalizer==3.4.7 (from -r requirements.txt (line 5))
+#10 2.397   Downloading charset_normalizer-3.4.7-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (40 kB)
+#10 2.412      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 40.9/40.9 kB 19.6 MB/s eta 0:00:00
+#10 2.444 Collecting click==8.4.1 (from -r requirements.txt (line 6))
+#10 2.452   Downloading click-8.4.1-py3-none-any.whl.metadata (2.6 kB)
+#10 2.538 Collecting contourpy==1.3.3 (from -r requirements.txt (line 7))
+#10 2.548   Downloading contourpy-1.3.3-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl.metadata (5.5 kB)
+#10 2.566 Collecting cycler==0.12.1 (from -r requirements.txt (line 8))
+#10 2.575   Downloading cycler-0.12.1-py3-none-any.whl.metadata (3.8 kB)
+#10 2.600 Collecting easyocr==1.7.2 (from -r requirements.txt (line 9))
+#10 2.609   Downloading easyocr-1.7.2-py3-none-any.whl.metadata (10 kB)
+#10 2.712 Collecting fastapi==0.138.0 (from -r requirements.txt (line 10))
+#10 2.722   Downloading fastapi-0.138.0-py3-none-any.whl.metadata (27 kB)
+#10 2.766 Collecting filelock==3.29.4 (from -r requirements.txt (line 11))
+#10 2.779   Downloading filelock-3.29.4-py3-none-any.whl.metadata (2.0 kB)
+#10 3.000 Collecting fonttools==4.63.0 (from -r requirements.txt (line 12))
+#10 3.011   Downloading fonttools-4.63.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (118 kB)
+#10 3.027      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 118.7/118.7 kB 7.8 MB/s eta 0:00:00
+#10 3.076 Collecting fsspec==2026.6.0 (from -r requirements.txt (line 13))
+#10 3.085   Downloading fsspec-2026.6.0-py3-none-any.whl.metadata (10 kB)
+#10 3.102 Collecting h11==0.16.0 (from -r requirements.txt (line 14))
+#10 3.113   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#10 3.134 Collecting idna==3.18 (from -r requirements.txt (line 15))
+#10 3.160   Downloading idna-3.18-py3-none-any.whl.metadata (6.1 kB)
+#10 3.190 Collecting ImageIO==2.37.3 (from -r requirements.txt (line 16))
+#10 3.213   Downloading imageio-2.37.3-py3-none-any.whl.metadata (9.7 kB)
+#10 3.237 Collecting Jinja2==3.1.6 (from -r requirements.txt (line 17))
+#10 3.247   Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+#10 3.346 Collecting kiwisolver==1.5.0 (from -r requirements.txt (line 18))
+#10 3.364   Downloading kiwisolver-1.5.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl.metadata (5.1 kB)
+#10 3.385 Collecting lazy-loader==0.5 (from -r requirements.txt (line 19))
+#10 3.411   Downloading lazy_loader-0.5-py3-none-any.whl.metadata (5.9 kB)
+#10 3.469 Collecting MarkupSafe==3.0.3 (from -r requirements.txt (line 20))
+#10 3.481   Downloading markupsafe-3.0.3-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (2.7 kB)
+#10 3.662 Collecting matplotlib==3.11.0 (from -r requirements.txt (line 21))
+#10 3.680   Downloading matplotlib-3.11.0-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl.metadata (80 kB)
+#10 3.709      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 80.3/80.3 kB 2.6 MB/s eta 0:00:00
+#10 3.769 Collecting mpmath==1.3.0 (from -r requirements.txt (line 22))
+#10 3.782   Downloading mpmath-1.3.0-py3-none-any.whl.metadata (8.6 kB)
+#10 3.817 Collecting networkx==3.6.1 (from -r requirements.txt (line 23))
+#10 3.830   Downloading networkx-3.6.1-py3-none-any.whl.metadata (6.8 kB)
+#10 3.863 Collecting ninja==1.13.0 (from -r requirements.txt (line 24))
+#10 3.887   Downloading ninja-1.13.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl.metadata (5.1 kB)
+#10 4.153 Collecting numpy==2.3.4 (from -r requirements.txt (line 25))
+#10 4.162   Downloading numpy-2.3.4-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (62 kB)
+#10 4.189      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.1/62.1 kB 2.1 MB/s eta 0:00:00
+#10 4.268 Collecting opencv-python-headless==4.13.0.92 (from -r requirements.txt (line 26))
+#10 4.286   Downloading opencv_python_headless-4.13.0.92-cp37-abi3-manylinux_2_28_aarch64.whl.metadata (19 kB)
+#10 4.316 Collecting packaging==26.2 (from -r requirements.txt (line 27))
+#10 4.326   Downloading packaging-26.2-py3-none-any.whl.metadata (3.5 kB)
+#10 4.584 Collecting pillow==12.2.0 (from -r requirements.txt (line 28))
+#10 4.594   Downloading pillow-12.2.0-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (8.8 kB)
+#10 5.106 Collecting polars==1.41.2 (from -r requirements.txt (line 29))
+#10 5.123   Downloading polars-1.41.2-py3-none-any.whl.metadata (10 kB)
+#10 5.154 Collecting polars-runtime-32==1.41.2 (from -r requirements.txt (line 30))
+#10 5.163   Downloading polars_runtime_32-1.41.2-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (1.5 kB)
+#10 5.256 Collecting psutil==7.2.2 (from -r requirements.txt (line 31))
+#10 5.273   Downloading psutil-7.2.2-cp36-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (22 kB)
+#10 5.356 Collecting psycopg2-binary==2.9.12 (from -r requirements.txt (line 32))
+#10 5.367   Downloading psycopg2_binary-2.9.12-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (4.9 kB)
+#10 5.406 Collecting pyclipper==1.4.0 (from -r requirements.txt (line 33))
+#10 5.420   Downloading pyclipper-1.4.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl.metadata (8.6 kB)
+#10 5.601 Collecting pydantic==2.13.4 (from -r requirements.txt (line 34))
+#10 5.626   Downloading pydantic-2.13.4-py3-none-any.whl.metadata (109 kB)
+#10 5.653      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 109.4/109.4 kB 4.3 MB/s eta 0:00:00
+#10 6.559 Collecting pydantic_core==2.46.4 (from -r requirements.txt (line 35))
+#10 6.568   Downloading pydantic_core-2.46.4-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (6.6 kB)
+#10 6.613 Collecting pyparsing==3.3.2 (from -r requirements.txt (line 36))
+#10 6.627   Downloading pyparsing-3.3.2-py3-none-any.whl.metadata (5.8 kB)
+#10 6.740 Collecting python-bidi==0.6.10 (from -r requirements.txt (line 37))
+#10 6.751   Downloading python_bidi-0.6.10-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (5.3 kB)
+#10 6.770 Collecting python-dateutil==2.9.0.post0 (from -r requirements.txt (line 38))
+#10 6.778   Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl.metadata (8.4 kB)
+#10 6.804 Collecting python-multipart==0.0.20 (from -r requirements.txt (line 39))
+#10 6.812   Downloading python_multipart-0.0.20-py3-none-any.whl.metadata (1.8 kB)
+#10 6.860 Collecting PyYAML==6.0.3 (from -r requirements.txt (line 40))
+#10 6.868   Downloading pyyaml-6.0.3-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (2.4 kB)
+#10 7.576 Collecting RapidFuzz==3.14.5 (from -r requirements.txt (line 41))
+#10 7.586   Downloading rapidfuzz-3.14.5-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl.metadata (12 kB)
+#10 7.624 Collecting requests==2.34.2 (from -r requirements.txt (line 42))
+#10 7.637   Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+#10 7.714 Collecting scikit-image==0.26.0 (from -r requirements.txt (line 43))
+#10 7.733   Downloading scikit_image-0.26.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl.metadata (15 kB)
+#10 7.926 Collecting scipy==1.16.0 (from -r requirements.txt (line 44))
+#10 8.039   Downloading scipy-1.16.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl.metadata (61 kB)
+#10 8.085      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 61.9/61.9 kB 1.2 MB/s eta 0:00:00
+#10 8.441 Collecting setuptools==81.0.0 (from -r requirements.txt (line 45))
+#10 8.464   Downloading setuptools-81.0.0-py3-none-any.whl.metadata (6.6 kB)
+#10 8.616 Collecting shapely==2.1.2 (from -r requirements.txt (line 46))
+#10 8.627   Downloading shapely-2.1.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl.metadata (6.8 kB)
+#10 8.646 Collecting six==1.17.0 (from -r requirements.txt (line 47))
+#10 8.656   Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+#10 9.037 Collecting SQLAlchemy==2.0.51 (from -r requirements.txt (line 48))
+#10 9.048   Downloading sqlalchemy-2.0.51-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (9.5 kB)
+#10 9.096 Collecting starlette==0.46.2 (from -r requirements.txt (line 49))
+#10 9.105   Downloading starlette-0.46.2-py3-none-any.whl.metadata (6.2 kB)
+#10 9.131 Collecting sympy==1.14.0 (from -r requirements.txt (line 50))
+#10 9.144   Downloading sympy-1.14.0-py3-none-any.whl.metadata (12 kB)
+#10 9.192 Collecting tifffile==2025.6.11 (from -r requirements.txt (line 51))
+#10 9.212   Downloading tifffile-2025.6.11-py3-none-any.whl.metadata (32 kB)
+#10 9.278 Collecting torch==2.7.1 (from -r requirements.txt (line 52))
+#10 9.289   Downloading torch-2.7.1-cp311-cp311-manylinux_2_28_aarch64.whl.metadata (29 kB)
+#10 9.375 Collecting torchvision==0.22.1 (from -r requirements.txt (line 53))
+#10 9.391   Downloading torchvision-0.22.1-cp311-cp311-manylinux_2_28_aarch64.whl.metadata (6.1 kB)
+#10 9.414 Collecting typing-inspection==0.4.2 (from -r requirements.txt (line 54))
+#10 9.422   Downloading typing_inspection-0.4.2-py3-none-any.whl.metadata (2.6 kB)
+#10 9.444 Collecting typing_extensions==4.15.0 (from -r requirements.txt (line 55))
+#10 9.453   Downloading typing_extensions-4.15.0-py3-none-any.whl.metadata (3.3 kB)
+#10 9.654 Collecting ultralytics==8.4.75 (from -r requirements.txt (line 56))
+#10 9.663   Downloading ultralytics-8.4.75-py3-none-any.whl.metadata (41 kB)
+#10 9.670      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 41.3/41.3 kB 20.5 MB/s eta 0:00:00
+#10 9.692 Collecting ultralytics-thop==2.0.20 (from -r requirements.txt (line 57))
+#10 9.722   Downloading ultralytics_thop-2.0.20-py3-none-any.whl.metadata (14 kB)
+#10 9.776 Collecting urllib3==2.7.0 (from -r requirements.txt (line 58))
+#10 9.785   Downloading urllib3-2.7.0-py3-none-any.whl.metadata (6.9 kB)
+#10 9.828 Collecting uvicorn==0.49.0 (from -r requirements.txt (line 59))
+#10 9.839   Downloading uvicorn-0.49.0-py3-none-any.whl.metadata (6.7 kB)
+#10 9.855 Collecting itsdangerous==2.2.0 (from -r requirements.txt (line 60))
+#10 9.865   Downloading itsdangerous-2.2.0-py3-none-any.whl.metadata (1.9 kB)
+#10 11.10 Collecting greenlet>=1 (from SQLAlchemy==2.0.51->-r requirements.txt (line 48))
+#10 11.36   Downloading greenlet-3.5.3-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl.metadata (3.8 kB)
+#10 11.85 Collecting opencv-python>=4.6.0 (from ultralytics==8.4.75->-r requirements.txt (line 56))
+#10 11.87   Downloading opencv_python-5.0.0.93-cp37-abi3-manylinux_2_28_aarch64.whl.metadata (19 kB)
+#10 11.96 Collecting nvidia-ml-py>=12.0.0 (from ultralytics==8.4.75->-r requirements.txt (line 56))
+#10 11.97   Downloading nvidia_ml_py-13.610.43-py3-none-any.whl.metadata (9.7 kB)
+#10 12.07 Downloading annotated_doc-0.0.4-py3-none-any.whl (5.3 kB)
+#10 12.08 Downloading annotated_types-0.7.0-py3-none-any.whl (13 kB)
+#10 12.09 Downloading anyio-4.14.0-py3-none-any.whl (123 kB)
+#10 12.13    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 123.5/123.5 kB 3.3 MB/s eta 0:00:00
+#10 12.14 Downloading certifi-2026.6.17-py3-none-any.whl (133 kB)
+#10 12.19    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 133.3/133.3 kB 2.7 MB/s eta 0:00:00
+#10 12.20 Downloading charset_normalizer-3.4.7-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (206 kB)
+#10 12.26    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 206.4/206.4 kB 3.9 MB/s eta 0:00:00
+#10 12.27 Downloading click-8.4.1-py3-none-any.whl (116 kB)
+#10 12.29    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 116.6/116.6 kB 6.5 MB/s eta 0:00:00
+#10 12.32 Downloading contourpy-1.3.3-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl (329 kB)
+#10 12.38    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 329.2/329.2 kB 5.7 MB/s eta 0:00:00
+#10 12.40 Downloading cycler-0.12.1-py3-none-any.whl (8.3 kB)
+#10 12.41 Downloading easyocr-1.7.2-py3-none-any.whl (2.9 MB)
+#10 14.57    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.9/2.9 MB 1.3 MB/s eta 0:00:00
+#10 14.58 Downloading fastapi-0.138.0-py3-none-any.whl (126 kB)
+#10 14.61    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 126.8/126.8 kB 6.1 MB/s eta 0:00:00
+#10 14.63 Downloading filelock-3.29.4-py3-none-any.whl (42 kB)
+#10 14.63    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 42.8/42.8 kB 151.4 MB/s eta 0:00:00
+#10 14.64 Downloading fonttools-4.63.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (5.1 MB)
+#10 15.58    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.1/5.1 MB 5.4 MB/s eta 0:00:00
+#10 15.60 Downloading fsspec-2026.6.0-py3-none-any.whl (203 kB)
+#10 15.62    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 203.9/203.9 kB 12.1 MB/s eta 0:00:00
+#10 15.67 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#10 15.69 Downloading idna-3.18-py3-none-any.whl (65 kB)
+#10 15.71    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 65.5/65.5 kB 4.7 MB/s eta 0:00:00
+#10 15.72 Downloading imageio-2.37.3-py3-none-any.whl (317 kB)
+#10 15.81    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 317.6/317.6 kB 4.0 MB/s eta 0:00:00
+#10 15.82 Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+#10 15.87    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.9/134.9 kB 3.0 MB/s eta 0:00:00
+#10 15.88 Downloading kiwisolver-1.5.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl (1.2 MB)
+#10 16.19    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 4.1 MB/s eta 0:00:00
+#10 16.20 Downloading lazy_loader-0.5-py3-none-any.whl (8.0 kB)
+#10 16.22 Downloading markupsafe-3.0.3-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (24 kB)
+#10 16.23 Downloading matplotlib-3.11.0-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl (10.8 MB)
+#10 18.81    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.8/10.8 MB 4.1 MB/s eta 0:00:00
+#10 18.83 Downloading mpmath-1.3.0-py3-none-any.whl (536 kB)
+#10 18.91    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 536.2/536.2 kB 6.8 MB/s eta 0:00:00
+#10 18.94 Downloading networkx-3.6.1-py3-none-any.whl (2.1 MB)
+#10 19.38    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 4.8 MB/s eta 0:00:00
+#10 19.40 Downloading ninja-1.13.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (177 kB)
+#10 19.44    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 177.5/177.5 kB 6.1 MB/s eta 0:00:00
+#10 19.45 Downloading numpy-2.3.4-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (14.6 MB)
+#10 28.95    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 14.6/14.6 MB 1.2 MB/s eta 0:00:00
+#10 28.97 Downloading opencv_python_headless-4.13.0.92-cp37-abi3-manylinux_2_28_aarch64.whl (35.0 MB)
+#10 63.00    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.0/35.0 MB 621.7 kB/s eta 0:00:00
+#10 63.14 Downloading packaging-26.2-py3-none-any.whl (100 kB)
+#10 63.19    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100.2/100.2 kB 2.3 MB/s eta 0:00:00
+#10 63.38 Downloading pillow-12.2.0-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (6.4 MB)
+#10 68.95    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.4/6.4 MB 1.1 MB/s eta 0:00:00
+#10 69.02 Downloading polars-1.41.2-py3-none-any.whl (833 kB)
+#10 69.88    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 833.4/833.4 kB 962.6 kB/s eta 0:00:00
+#10 69.90 Downloading polars_runtime_32-1.41.2-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (50.4 MB)
+#10 107.3    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.4/50.4 MB 2.1 MB/s eta 0:00:00
+#10 107.3 Downloading psutil-7.2.2-cp36-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (156 kB)
+#10 107.3    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 157.0/157.0 kB 2.6 MB/s eta 0:00:00
+#10 107.4 Downloading psycopg2_binary-2.9.12-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (5.9 MB)
+#10 110.0    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.9/5.9 MB 2.2 MB/s eta 0:00:00
+#10 110.0 Downloading pyclipper-1.4.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl (962 kB)
+#10 110.4    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 962.8/962.8 kB 2.9 MB/s eta 0:00:00
+#10 110.4 Downloading pydantic-2.13.4-py3-none-any.whl (472 kB)
+#10 110.5    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 472.3/472.3 kB 3.5 MB/s eta 0:00:00
+#10 110.5 Downloading pydantic_core-2.46.4-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (2.0 MB)
+#10 111.3    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 2.6 MB/s eta 0:00:00
+#10 111.3 Downloading pyparsing-3.3.2-py3-none-any.whl (122 kB)
+#10 111.3    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 122.8/122.8 kB 3.6 MB/s eta 0:00:00
+#10 111.4 Downloading python_bidi-0.6.10-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (296 kB)
+#10 111.5    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 296.9/296.9 kB 3.0 MB/s eta 0:00:00
+#10 111.5 Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
+#10 111.5    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 229.9/229.9 kB 3.8 MB/s eta 0:00:00
+#10 111.5 Downloading python_multipart-0.0.20-py3-none-any.whl (24 kB)
+#10 111.6 Downloading pyyaml-6.0.3-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (775 kB)
+#10 111.9    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 775.6/775.6 kB 2.6 MB/s eta 0:00:00
+#10 111.9 Downloading rapidfuzz-3.14.5-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl (1.4 MB)
+#10 112.4    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.4/1.4 MB 2.5 MB/s eta 0:00:00
+#10 112.5 Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+#10 112.5    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 kB 1.8 MB/s eta 0:00:00
+#10 112.5 Downloading scikit_image-0.26.0-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl (13.3 MB)
+#10 117.0    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 13.3/13.3 MB 3.0 MB/s eta 0:00:00
+#10 117.2 Downloading scipy-1.16.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (33.4 MB)
+#10 128.3    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 33.4/33.4 MB 3.1 MB/s eta 0:00:00
+#10 128.4 Downloading setuptools-81.0.0-py3-none-any.whl (1.1 MB)
+#10 128.7    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.1/1.1 MB 2.9 MB/s eta 0:00:00
+#10 128.7 Downloading shapely-2.1.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (3.0 MB)
+#10 130.1    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.0/3.0 MB 2.2 MB/s eta 0:00:00
+#10 130.1 Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+#10 130.1 Downloading sqlalchemy-2.0.51-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (3.3 MB)
+#10 131.2    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.3/3.3 MB 2.9 MB/s eta 0:00:00
+#10 131.3 Downloading starlette-0.46.2-py3-none-any.whl (72 kB)
+#10 131.3    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 72.0/72.0 kB 5.9 MB/s eta 0:00:00
+#10 131.3 Downloading sympy-1.14.0-py3-none-any.whl (6.3 MB)
+#10 133.4    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.3/6.3 MB 3.0 MB/s eta 0:00:00
+#10 133.4 Downloading tifffile-2025.6.11-py3-none-any.whl (230 kB)
+#10 133.5    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 230.8/230.8 kB 4.4 MB/s eta 0:00:00
+#10 133.5 Downloading torch-2.7.1-cp311-cp311-manylinux_2_28_aarch64.whl (99.1 MB)
+#10 169.6    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 99.1/99.1 MB 2.4 MB/s eta 0:00:00
+#10 169.6 Downloading torchvision-0.22.1-cp311-cp311-manylinux_2_28_aarch64.whl (2.5 MB)
+#10 170.2    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.5/2.5 MB 3.9 MB/s eta 0:00:00
+#10 170.3 Downloading typing_inspection-0.4.2-py3-none-any.whl (14 kB)
+#10 170.3 Downloading typing_extensions-4.15.0-py3-none-any.whl (44 kB)
+#10 170.3    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 44.6/44.6 kB 43.5 MB/s eta 0:00:00
+#10 170.3 Downloading ultralytics-8.4.75-py3-none-any.whl (1.3 MB)
+#10 170.7    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 3.3 MB/s eta 0:00:00
+#10 170.7 Downloading ultralytics_thop-2.0.20-py3-none-any.whl (28 kB)
+#10 170.8 Downloading urllib3-2.7.0-py3-none-any.whl (131 kB)
+#10 170.8    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 131.1/131.1 kB 2.6 MB/s eta 0:00:00
+#10 170.8 Downloading uvicorn-0.49.0-py3-none-any.whl (71 kB)
+#10 170.8    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 71.4/71.4 kB 10.6 MB/s eta 0:00:00
+#10 170.8 Downloading itsdangerous-2.2.0-py3-none-any.whl (16 kB)
+#10 170.8 Downloading greenlet-3.5.3-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl (606 kB)
+#10 171.0    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 606.5/606.5 kB 3.7 MB/s eta 0:00:00
+#10 171.0 Downloading nvidia_ml_py-13.610.43-py3-none-any.whl (53 kB)
+#10 171.0    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 53.2/53.2 kB 3.5 MB/s eta 0:00:00
+#10 171.1 Downloading opencv_python-5.0.0.93-cp37-abi3-manylinux_2_28_aarch64.whl (49.8 MB)
+#10 186.4    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 49.8/49.8 MB 3.7 MB/s eta 0:00:00
+#10 187.6 Installing collected packages: nvidia-ml-py, mpmath, urllib3, typing_extensions, sympy, six, setuptools, RapidFuzz, PyYAML, python-multipart, python-bidi, pyparsing, pyclipper, psycopg2-binary, psutil, polars-runtime-32, pillow, packaging, numpy, ninja, networkx, MarkupSafe, kiwisolver, itsdangerous, idna, h11, greenlet, fsspec, fonttools, filelock, cycler, click, charset-normalizer, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, tifffile, SQLAlchemy, shapely, scipy, requests, python-dateutil, pydantic_core, polars, opencv-python-headless, opencv-python, lazy-loader, Jinja2, ImageIO, contourpy, anyio, torch, starlette, scikit-image, pydantic, matplotlib, ultralytics-thop, torchvision, fastapi, ultralytics, easyocr
+#10 192.5   Attempting uninstall: setuptools
+#10 192.5     Found existing installation: setuptools 79.0.1
+#10 192.5     Uninstalling setuptools-79.0.1:
+#10 192.6       Successfully uninstalled setuptools-79.0.1
+#10 218.7 Successfully installed ImageIO-2.37.3 Jinja2-3.1.6 MarkupSafe-3.0.3 PyYAML-6.0.3 RapidFuzz-3.14.5 SQLAlchemy-2.0.51 annotated-doc-0.0.4 annotated-types-0.7.0 anyio-4.14.0 certifi-2026.6.17 charset-normalizer-3.4.7 click-8.4.1 contourpy-1.3.3 cycler-0.12.1 easyocr-1.7.2 fastapi-0.138.0 filelock-3.29.4 fonttools-4.63.0 fsspec-2026.6.0 greenlet-3.5.3 h11-0.16.0 idna-3.18 itsdangerous-2.2.0 kiwisolver-1.5.0 lazy-loader-0.5 matplotlib-3.11.0 mpmath-1.3.0 networkx-3.6.1 ninja-1.13.0 numpy-2.3.4 nvidia-ml-py-13.610.43 opencv-python-5.0.0.93 opencv-python-headless-4.13.0.92 packaging-26.2 pillow-12.2.0 polars-1.41.2 polars-runtime-32-1.41.2 psutil-7.2.2 psycopg2-binary-2.9.12 pyclipper-1.4.0 pydantic-2.13.4 pydantic_core-2.46.4 pyparsing-3.3.2 python-bidi-0.6.10 python-dateutil-2.9.0.post0 python-multipart-0.0.20 requests-2.34.2 scikit-image-0.26.0 scipy-1.16.0 setuptools-81.0.0 shapely-2.1.2 six-1.17.0 starlette-0.46.2 sympy-1.14.0 tifffile-2025.6.11 torch-2.7.1 torchvision-0.22.1 typing-inspection-0.4.2 typing_extensions-4.15.0 ultralytics-8.4.75 ultralytics-thop-2.0.20 urllib3-2.7.0 uvicorn-0.49.0
+#10 218.7 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#10 218.9 
+#10 218.9 [notice] A new release of pip is available: 24.0 -> 26.1.2
+#10 218.9 [notice] To update, run: pip install --upgrade pip
+#10 DONE 220.4s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 55.3s done
+#11 exporting manifest sha256:95bd27742ef0cb596755e0444d79fb356820af325adc9f6f1760b1fba4fd9d85 done
+#11 exporting config sha256:9baf42fa2b2ceb819e94749a33efe2bb55a3323a6c4982ff6df1eff4d5462315 done
+#11 exporting attestation manifest sha256:47fc4100aaf17b1159b46799fd38ec7f8490d6a79974727953a1a49316d6430c 0.0s done
+#11 exporting manifest list sha256:9d7031e2af06abb74c31d0820233a03c19bc6d314668a9feecd693e50334589b done
+#11 naming to docker.io/library/fastag_mlff-app:latest 0.0s done
+#11 unpacking to docker.io/library/fastag_mlff-app:latest
+#11 unpacking to docker.io/library/fastag_mlff-app:latest 16.0s done
+#11 DONE 71.3s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.1s
+ Image fastag_mlff-app Built 

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>FASTAG Admin Panel</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+
+</head>
+
+<body>
+
+<div class="navbar">
+
+    <h1 style="display:inline;">
+        🛠 FASTAG MLFF Admin Panel
+    </h1>
+
+    <a
+        href="/logout"
+        style="
+            float:right;
+            color:white;
+            text-decoration:none;
+            margin-right:30px;
+            margin-top:8px;
+            font-size:18px;
+        ">
+        🚪 Logout
+    </a>
+
+</div>
+
+<!-- Dashboard Cards -->
+
+<div class="dashboard">
+
+    <div class="card">
+        <h2>🚗 Vehicles</h2>
+        <h1 id="vehicleCount">Loading...</h1>
+    </div>
+
+    <div class="card">
+        <h2>💰 Revenue</h2>
+        <h1 id="revenue">Loading...</h1>
+    </div>
+
+    <div class="card">
+        <h2>💳 Transactions</h2>
+        <h1 id="transactions">Loading...</h1>
+    </div>
+
+    <div class="card">
+        <h2>🚨 Violations</h2>
+        <h1 id="violations">Loading...</h1>
+    </div>
+
+</div>
+
+<hr>
+
+<!-- Search -->
+
+<h2>🔍 Search Vehicle</h2>
+
+<input
+type="text"
+id="searchPlate"
+placeholder="Enter Plate Number">
+
+<button onclick="searchVehicle()">
+Search
+</button>
+
+<pre id="searchResult"></pre>
+
+<hr>
+
+<!-- Recharge -->
+
+<h2>💳 Recharge FASTag</h2>
+
+<input
+type="text"
+id="rechargePlate"
+placeholder="Plate Number">
+
+<input
+type="number"
+id="rechargeAmount"
+placeholder="Recharge Amount">
+
+<button onclick="rechargeFastag()">
+Recharge
+</button>
+
+<pre id="rechargeResult"></pre>
+
+<hr>
+
+<!-- Vehicles -->
+<hr>
+
+<h2>🚗 Register New Vehicle</h2>
+
+<div class="form-container">
+
+<input type="text" id="ownerName" placeholder="Owner Name">
+
+<input type="text" id="plateNumber" placeholder="Plate Number">
+
+<input type="text" id="vehicleType" placeholder="Vehicle Type">
+
+<input type="text" id="brand" placeholder="Brand">
+
+<input type="text" id="model" placeholder="Model">
+
+<input type="text" id="color" placeholder="Color">
+
+<input type="text" id="phoneNumber" placeholder="Phone Number">
+
+<input type="number" id="initialBalance" placeholder="Initial Balance" value="500">
+
+<br><br>
+
+<button onclick="registerVehicle()">
+
+➕ Register Vehicle
+
+</button>
+
+</div>
+
+<hr>
+<h2>🚗 Vehicle List</h2>
+
+<table id="vehicleTable">
+
+<thead>
+
+<tr>
+
+<th>Plate</th>
+<th>Owner</th>
+<th>Vehicle</th>
+<th>FASTag</th>
+<th>Balance</th>
+<th>Action</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+</tbody>
+
+</table>
+
+<!-- Transactions -->
+
+<h2>💳 Recent Transactions</h2>
+
+<table id="transactionTable">
+
+<thead>
+
+<tr>
+
+<th>Plate</th>
+<th>Amount</th>
+<th>Time</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+</tbody>
+
+</table>
+
+<!-- Violations -->
+
+<h2>🚨 Recent Violations</h2>
+
+<table id="violationTable">
+
+<thead>
+
+<tr>
+
+<th>Plate</th>
+<th>Reason</th>
+<th>Time</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+</tbody>
+
+</table>
+
+<script>
+
+async function loadDashboard(){
+
+    const response =
+    await fetch("/analytics/dashboard");
+
+    const data =
+    await response.json();
+
+    document.getElementById("vehicleCount").innerHTML =
+    data.total_vehicles;
+
+    document.getElementById("revenue").innerHTML =
+    "₹ " + data.total_revenue;
+
+    document.getElementById("transactions").innerHTML =
+    data.total_transactions;
+
+    document.getElementById("violations").innerHTML =
+    data.total_violations;
+
+}
+
+async function loadVehicles(){
+
+    const response =
+    await fetch("/vehicles");
+
+    const data =
+    await response.json();
+
+    let body =
+    document.querySelector("#vehicleTable tbody");
+
+    body.innerHTML="";
+
+    data.forEach(v=>{
+
+        body.innerHTML+=`
+
+        <tr>
+
+        <td>${v.plate_number}</td>
+
+        <td>${v.owner_name}</td>
+
+        <td>${v.brand} ${v.model}</td>
+
+        <td>${v.fastag_number}</td>
+
+        <td>₹${v.balance}</td>
+
+        <td>
+
+        <td>
+
+        <button onclick="editVehicle('${v.plate_number}')">
+        ✏ Edit
+        </button>
+
+       <button onclick="deleteVehicle('${v.plate_number}')">
+        🗑 Delete
+        </button>
+
+        </td>
+
+        </td>
+
+        </tr>
+
+        `;
+
+    });
+
+}
+
+async function loadTransactions(){
+
+    const response =
+    await fetch("/analytics/recent-transactions");
+
+    const data =
+    await response.json();
+
+    let body =
+    document.querySelector("#transactionTable tbody");
+
+    body.innerHTML="";
+
+    data.forEach(item=>{
+
+        body.innerHTML+=`
+
+        <tr>
+
+        <td>${item.plate_number}</td>
+
+        <td>₹${item.amount}</td>
+
+        <td>${item.time}</td>
+
+        </tr>
+
+        `;
+
+    });
+
+}
+
+async function loadViolations(){
+
+    const response =
+    await fetch("/analytics/recent-violations");
+
+    const data =
+    await response.json();
+
+    let body =
+    document.querySelector("#violationTable tbody");
+
+    body.innerHTML="";
+
+    data.forEach(item=>{
+
+        body.innerHTML+=`
+
+        <tr>
+
+        <td>${item.plate_number}</td>
+
+        <td>${item.reason}</td>
+
+        <td>${item.time}</td>
+
+        </tr>
+
+        `;
+
+    });
+
+}
+
+async function searchVehicle(){
+
+    const plate =
+    document.getElementById("searchPlate").value;
+
+    const response =
+    await fetch("/search/"+plate);
+
+    const data =
+    await response.json();
+
+    document.getElementById("searchResult").textContent =
+    JSON.stringify(data,null,4);
+
+}
+
+async function rechargeFastag(){
+
+    const response =
+    await fetch("/recharge",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            plate_number:
+            document.getElementById("rechargePlate").value,
+
+            amount:
+            Number(
+                document.getElementById("rechargeAmount").value
+            )
+
+        })
+
+    });
+
+    const data =
+    await response.json();
+
+    document.getElementById("rechargeResult").textContent =
+    JSON.stringify(data,null,4);
+
+    loadDashboard();
+    loadVehicles();
+    loadTransactions();
+
+}
+
+loadDashboard();
+loadVehicles();
+loadTransactions();
+loadViolations();
+async function deleteVehicle(plate){
+
+    if(!confirm("Delete Vehicle ?"))
+        return;
+
+    const response =
+    await fetch("/vehicle/"+plate,{
+
+        method:"DELETE"
+
+    });
+
+    const data =
+    await response.json();
+
+    alert(data.message);
+
+    loadVehicles();
+
+    loadDashboard();
+    loadTransactions();
+    loadViolations();
+
+}
+async function editVehicle(plate){
+
+    const owner =
+    prompt("Owner Name");
+
+    const type =
+    prompt("Vehicle Type");
+
+    const brand =
+    prompt("Brand");
+
+    const model =
+    prompt("Model");
+
+    const color =
+    prompt("Color");
+
+    const response =
+    await fetch("/vehicle",{
+
+        method:"PUT",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            plate_number:plate,
+            owner_name:owner,
+            vehicle_type:type,
+            brand:brand,
+            model:model,
+            color:color
+
+        })
+
+    });
+
+    const data =
+    await response.json();
+
+    alert(data.message);
+
+    loadVehicles();
+
+}
+async function registerVehicle(){
+
+    const response = await fetch("/vehicle",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            owner_name:
+            document.getElementById("ownerName").value,
+
+            plate_number:
+            document.getElementById("plateNumber").value,
+
+            vehicle_type:
+            document.getElementById("vehicleType").value,
+
+            brand:
+            document.getElementById("brand").value,
+
+            model:
+            document.getElementById("model").value,
+
+            color:
+            document.getElementById("color").value,
+
+            phone_number:
+            document.getElementById("phoneNumber").value,
+
+            balance:
+            Number(
+                document.getElementById("initialBalance").value
+            )
+
+        })
+
+    });
+
+    const data = await response.json();
+
+    alert(data.message);
+
+    loadVehicles();
+
+    loadDashboard();
+
+}
+</script>
+
+</body>
+
+</html>

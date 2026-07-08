@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 1
+names: ['license_plate']
+
+roboflow:
+  workspace: license-plate-detection-21vuf
+  project: license-plate-detection-cu1oa
+  version: 4
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/license-plate-detection-21vuf/license-plate-detection-cu1oa/dataset/4

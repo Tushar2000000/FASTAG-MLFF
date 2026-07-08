@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>FASTAG MLFF Dashboard</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+<div class="navbar">
+    <h1>🚗 FASTAG MLFF Toll Management System</h1>
+</div>
+
+<!-- Dashboard Cards -->
+
+<div class="dashboard">
+
+    <div class="card">
+        <h2>💰 Revenue</h2>
+        <h1 id="revenue">Loading...</h1>
+    </div>
+
+    <div class="card">
+        <h2>🚗 Vehicles</h2>
+        <h1 id="vehicles">Loading...</h1>
+    </div>
+
+    <div class="card">
+        <h2>💳 Transactions</h2>
+        <h1 id="transactions">Loading...</h1>
+    </div>
+
+    <div class="card">
+        <h2>🚨 Violations</h2>
+        <h1 id="violations">Loading...</h1>
+    </div>
+
+</div>
+
+<!-- AI Detection -->
+
+<!-- AI Detection -->
+
+<h2>🤖 MLFF Vehicle Scan</h2>
+
+<div class="upload-box">
+
+    <input
+        type="text"
+        id="fastagNumber"
+        placeholder="Enter FASTag Number (Example: FT0002)">
+
+    <br><br>
+
+    <input
+        type="file"
+        id="imageInput">
+
+    <br><br>
+
+    <button onclick="scanVehicle()">
+        🚗 Scan Vehicle
+    </button>
+
+</div>
+<div id="loadingBox" class="loading-box" style="display:none;">
+
+<h3>🤖 AI Processing</h3>
+
+<p id="loadingStep">
+Initializing...
+</p>
+
+</div>
+<br>
+
+<div class="image-container">
+
+<div>
+
+<h3>Original</h3>
+
+<div id="preview"></div>
+
+</div>
+
+<div>
+
+<h3>Processed</h3>
+
+<img
+id="processedImage"
+style="width:100%;border-radius:10px;display:none;">
+
+</div>
+
+</div>
+
+
+
+<div class="result-card">
+
+<h2>🚘 Scan Result</h2>
+
+<p><b>Plate Number:</b> <span id="plateResult">-</span></p>
+
+<p><b>Owner:</b> <span id="ownerResult">-</span></p>
+
+<p><b>Vehicle:</b> <span id="vehicleResult">-</span></p>
+
+<p><b>FASTag:</b> <span id="fastagResult">-</span></p>
+
+<p><b>Verification:</b> <span id="verifyResult" class="success">-</span></p>
+
+<p><b>Old Balance:</b> ₹<span id="oldBalance">-</span></p>
+
+<p><b>Toll Deducted:</b> ₹<span id="tollAmount">-</span></p>
+
+<p><b>Remaining Balance:</b> ₹<span id="newBalance">-</span></p>
+
+</div>
+
+<hr>
+
+<h2>🎥 MLFF Video Detection</h2>
+
+<input
+type="file"
+id="videoInput"
+accept="video/*">
+
+<br><br>
+
+<button onclick="scanVideo()">
+🎥 Process Video
+</button>
+
+<br><br>
+
+<video
+id="processedVideo"
+controls
+style="width:100%;display:none;">
+</video>
+
+<div id="videoStats"></div>
+<h2>🔍 Search Vehicle</h2>
+
+
+
+<input
+type="text"
+id="searchPlate"
+placeholder="DL3CAB1234">
+
+<button onclick="searchVehicle()">
+Search
+</button>
+
+<pre id="searchResult"></pre>
+<!-- Transactions -->
+
+<h2>📋 Recent Transactions</h2>
+
+<table id="transactionsTable">
+
+<thead>
+
+<tr>
+
+<th>Plate Number</th>
+<th>Amount</th>
+<th>Time</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+</tbody>
+
+</table>
+
+<!-- Chart -->
+<h2>💳 Recharge FASTag</h2>
+
+<input
+type="text"
+id="rechargePlate"
+placeholder="Plate Number">
+
+<input
+type="number"
+id="rechargeAmount"
+placeholder="Amount">
+
+<button onclick="rechargeFastag()">
+Recharge
+</button>
+
+<pre id="rechargeResult"></pre>
+<h2>📈 Revenue Analytics</h2>
+
+<canvas
+id="revenueChart"
+height="120">
+</canvas>
+
+<!-- Violations -->
+
+<h2>🚨 Recent Violations</h2>
+
+<table id="violationsTable">
+
+<thead>
+
+<tr>
+
+<th>Plate Number</th>
+<th>Reason</th>
+<th>Time</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+</tbody>
+
+</table>
+
+<script>
+async function showLoading(){
+
+    const box =
+    document.getElementById("loadingBox");
+
+    const text =
+    document.getElementById("loadingStep");
+
+    box.style.display="block";
+
+    const steps=[
+
+        "📡 Reading FASTag...",
+
+        "🚗 Detecting Vehicle...",
+
+        "🔍 Running OCR...",
+
+        "🧠 Matching Database...",
+
+        "✅ Verifying Vehicle...",
+
+        "💳 Deducting Toll..."
+
+    ];
+
+    for(const s of steps){
+
+        text.innerHTML=s;
+
+        await new Promise(r=>setTimeout(r,400));
+
+    }
+
+}
+async function scanVehicle(){
+    await showLoading();
+    const file =
+    document.getElementById("imageInput").files[0];
+
+    const fastag =
+    document.getElementById("fastagNumber").value;
+    document.getElementById("processedImage").style.display = "none";
+
+    if(!file || !fastag){
+
+        alert("Enter FASTag Number and Select Image");
+
+        return;
+    }
+    document.getElementById("preview").innerHTML =
+
+    `<img
+    src="${URL.createObjectURL(file)}"
+    style="max-width:100%;border-radius:10px;">`;
+
+    const formData = new FormData();
+
+    formData.append(
+        "fastag_number",
+        fastag
+    );
+
+    formData.append(
+        "file",
+        file
+    );
+
+    const response =
+    await fetch("/scan-vehicle",{
+
+        method:"POST",
+
+        body:formData
+
+    });
+
+    const data =
+    await response.json();
+    document.getElementById("loadingBox").style.display = "none";
+    if(!data.success){
+
+    alert(data.message);
+
+    return;
+
+    }
+
+    document.getElementById("plateResult").innerHTML =
+    data.plate_number;
+
+    document.getElementById("ownerResult").innerHTML =
+    data.owner_name;
+
+    document.getElementById("vehicleResult").innerHTML =
+    data.vehicle_name;
+
+    document.getElementById("fastagResult").innerHTML =
+    data.fastag_number;
+
+    const verify = document.getElementById("verifyResult");
+
+    verify.innerHTML = data.verification;
+
+    if(data.verification === "VERIFIED"){
+
+        verify.className = "success";
+
+    }else{
+
+        verify.className = "danger";
+
+    }
+
+    document.getElementById("oldBalance").innerHTML =
+    data.old_balance;
+
+    document.getElementById("tollAmount").innerHTML =
+    data.toll_amount;
+
+    document.getElementById("newBalance").innerHTML =
+    data.remaining_balance;
+
+    if(data.processed_image){
+
+        document.getElementById("processedImage").src =
+        data.processed_image;
+
+        document.getElementById("processedImage").style.display =
+        "block";
+    }
+
+    loadDashboard();
+
+    loadTransactions();
+
+    loadViolations();
+
+}
+
+function loadDashboard(){
+
+    fetch("/analytics/dashboard")
+
+    .then(res=>res.json())
+
+    .then(data=>{
+
+        revenue.innerHTML="₹ "+data.total_revenue;
+
+        vehicles.innerHTML=data.total_vehicles;
+
+        transactions.innerHTML=data.total_transactions;
+
+        violations.innerHTML=data.total_violations;
+
+    });
+
+}
+
+function loadTransactions(){
+
+    fetch("/analytics/recent-transactions")
+
+    .then(res=>res.json())
+
+    .then(data=>{
+
+        let body=document.querySelector("#transactionsTable tbody");
+
+        body.innerHTML="";
+
+        data.forEach(item=>{
+
+            body.innerHTML+=`
+
+            <tr>
+
+            <td>${item.plate_number}</td>
+
+            <td>₹${item.amount}</td>
+
+            <td>${item.time}</td>
+
+            </tr>
+
+            `;
+
+        });
+
+    });
+
+}
+
+function loadViolations(){
+
+    fetch("/analytics/recent-violations")
+
+    .then(res=>res.json())
+
+    .then(data=>{
+
+        let body=document.querySelector("#violationsTable tbody");
+
+        body.innerHTML="";
+
+        data.forEach(item=>{
+
+            body.innerHTML+=`
+
+            <tr>
+
+            <td>${item.plate_number}</td>
+
+            <td>${item.reason}</td>
+
+            <td>${item.time}</td>
+
+            </tr>
+
+            `;
+
+        });
+
+    });
+
+}
+
+function loadChart(){
+
+    fetch("/analytics/revenue-chart")
+
+    .then(res=>res.json())
+
+    .then(data=>{
+
+        new Chart(document.getElementById("revenueChart"),{
+
+            type:"line",
+
+            data:{
+
+                labels:data.labels,
+
+                datasets:[{
+
+                    label:"Revenue",
+
+                    data:data.values,
+
+                    borderWidth:3,
+
+                    fill:false
+
+                }]
+
+            }
+
+        });
+
+    });
+
+}
+
+loadDashboard();
+
+loadTransactions();
+
+loadViolations();
+
+loadChart();
+
+setInterval(()=>{
+
+    loadDashboard();
+
+    loadTransactions();
+
+    loadViolations();
+
+},5000);
+async function searchVehicle(){
+
+    let plate =
+    document.getElementById("searchPlate").value;
+
+    let response =
+    await fetch("/search/"+plate);
+
+    let data =
+    await response.json();
+
+    document.getElementById("searchResult").textContent =
+    JSON.stringify(data,null,4);
+
+}
+async function rechargeFastag(){
+
+    const response = await fetch("/recharge",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            plate_number:
+            document.getElementById("rechargePlate").value,
+
+            amount:
+            Number(
+                document.getElementById("rechargeAmount").value
+            )
+
+        })
+
+    });
+
+    const data = await response.json();
+
+    document.getElementById("rechargeResult").textContent =
+    JSON.stringify(data,null,4);
+
+    loadDashboard();
+
+}
+async function scanVideo(){
+
+    const file =
+    document.getElementById("videoInput").files[0];
+
+    if(!file){
+
+        alert("Please Select Video");
+
+        return;
+    }
+
+    const formData = new FormData();
+
+    formData.append(
+        "file",
+        file
+    );
+
+    const response =
+    await fetch(
+        "/scan-video",
+        {
+            method:"POST",
+            body:formData
+        }
+    );
+
+    const data =
+    await response.json();
+    console.log("VIDEO RESPONSE:", data);
+    alert(JSON.stringify(data));
+
+    if(!data.success){
+
+        alert(data.message);
+
+        return;
+    }
+
+    const video =
+    document.getElementById("processedVideo");
+
+    video.src =
+    "/" + data.processed_video;
+
+    video.style.display =
+    "block";
+
+    document.getElementById("videoStats").innerHTML = `
+
+        <h3>Video Analytics</h3>
+
+        <p><b>Total Frames:</b> ${data.total_frames}</p>
+
+        <p><b>FPS:</b> ${data.fps}</p>
+
+        <p><b>Resolution:</b> ${data.resolution}</p>
+
+    
+        
+
+        <p><b>Matched Vehicles:</b> ${data.matched}</p>
+        <p><b>Violations:</b> ${data.violations}</p>
+
+    `;
+}
+</script>
+
+</body>
+
+</html>
