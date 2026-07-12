@@ -1,636 +1,842 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-    <title>FASTAG MLFF Dashboard</title>
-
-    <link rel="stylesheet" href="/static/style.css">
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FASTAG MLFF | Command Center</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
 
-<div class="navbar">
-    <h1>🚗 FASTAG MLFF Toll Management System</h1>
-</div>
+<button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation">☰</button>
 
-<!-- Dashboard Cards -->
+<div class="app-shell">
 
-<div class="dashboard">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
 
-    <div class="card">
-        <h2>💰 Revenue</h2>
-        <h1 id="revenue">Loading...</h1>
+        <div class="sidebar-brand">
+            <div class="brand-mark">🛣️</div>
+            <div class="brand-text">
+                <div class="title">FASTAG MLFF</div>
+                <div class="subtitle">By Tushar</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-section-label">Overview</div>
+            <button class="nav-item active" data-target="sec-overview">
+                <span class="nav-icon">🏠</span> Home
+            </button>
+
+            <a class="nav-item" href="/how-it-works" style="text-decoration:none;">
+                <span class="nav-icon">🧠</span> How It Works
+            </a>
+
+            <div class="nav-section-label">AI Recognition</div>
+            <button class="nav-item" data-target="sec-image">
+                <span class="nav-icon">🖼️</span> Image ANPR Scan
+            </button>
+            <button class="nav-item" data-target="sec-video">
+                <span class="nav-icon">🎥</span> Video ANPR Processing
+            </button>
+
+            <div class="nav-section-label">Operations</div>
+            <button class="nav-item" data-target="sec-transactions">
+                <span class="nav-icon">💳</span> Transactions
+            </button>
+            <button class="nav-item" data-target="sec-violations">
+                <span class="nav-icon">🚨</span> Violations
+            </button>
+            <button class="nav-item" data-target="sec-search">
+                <span class="nav-icon">🔍</span> FASTag / Vehicle Lookup
+            </button>
+            <a class="nav-item" href="/e-notice" style="text-decoration:none;">
+                <span class="nav-icon">📄</span> E-Notice Generator
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-chip"><span class="status-dot"></span> System Online</div>
+            <a href="/admin" class="sidebar-logout">🛠 Admin Panel →</a>
+        </div>
+
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-col">
+
+        <div class="topbar">
+            <div>
+                <div class="topbar-title" id="pageTitle">🏠 Home</div>
+                <div class="topbar-sub">FASTAG MLFF · AI-Powered Toll Operations</div>
+            </div>
+            <div class="topbar-right">
+                <span class="pill">🤖 ANPR Pipeline Active</span>
+            </div>
+        </div>
+
+        <div class="content">
+
+            <!-- OVERVIEW / COMMAND CENTER -->
+            <section class="page-section active" id="sec-overview">
+
+                <div class="section-head">
+                    <div>
+                        <h2>System Overview</h2>
+                        <p class="desc">Live totals from the FASTAG MLFF operations database.</p>
+                    </div>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="card kpi-card i-revenue">
+                        <div class="kpi-icon">💰</div>
+                        <div class="kpi-label">Revenue</div>
+                        <h1 class="kpi-value" id="revenue">Loading...</h1>
+                    </div>
+
+                    <div class="card kpi-card i-vehicles">
+                        <div class="kpi-icon">🚗</div>
+                        <div class="kpi-label">Vehicles</div>
+                        <h1 class="kpi-value" id="vehicles">Loading...</h1>
+                    </div>
+
+                    <div class="card kpi-card i-transactions">
+                        <div class="kpi-icon">💳</div>
+                        <div class="kpi-label">Transactions</div>
+                        <h1 class="kpi-value" id="transactions">Loading...</h1>
+                    </div>
+
+                    <div class="card kpi-card i-violations">
+                        <div class="kpi-icon">🚨</div>
+                        <div class="kpi-label">Violations</div>
+                        <h1 class="kpi-value" id="violations">Loading...</h1>
+                    </div>
+                </div>
+
+                <div class="two-col">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>📈 Revenue Analytics</h3>
+                                <div class="desc">Toll revenue trend</div>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <canvas id="revenueChart" height="120"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>⚡ Quick Actions</h3>
+                                <div class="desc">Jump straight into a scan</div>
+                            </div>
+                        </div>
+                        <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+                            <button class="btn btn-accent btn-block" data-nav="sec-image">🖼️ Run Image ANPR Scan</button>
+                            <button class="btn btn-primary btn-block" data-nav="sec-video">🎥 Process a Video Feed</button>
+                            <button class="btn btn-outline btn-block" data-nav="sec-search">🔍 Look Up a Vehicle</button>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- IMAGE ANPR -->
+            <section class="page-section" id="sec-image">
+
+                <div class="section-head">
+                    <div>
+                        <h2> Image ANPR Scan</h2>
+                        <p class="desc">Upload a vehicle image and verify it against a FASTag number.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-body">
+
+                        <div class="field-grid">
+                            <div class="field">
+                                <label class="field-label" for="fastagNumber">FASTag Number</label>
+                                <input
+                                    type="text"
+                                    id="fastagNumber"
+                                    placeholder="Example: FT0002">
+                            </div>
+
+                            <div class="field">
+                                <label class="field-label">Vehicle Image</label>
+                                <div class="dropzone" id="imageDropzone">
+                                    <div class="dz-icon">📷</div>
+                                    <div class="dz-title">Click or drag an image here</div>
+                                    <div class="dz-sub">JPG or PNG · clear plate visibility recommended</div>
+                                    <input type="file" id="imageInput" accept="image/*">
+                                </div>
+                                <div id="imageFileChip"></div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-accent" onclick="scanVehicle()">🚗 Scan Vehicle</button>
+
+                        <div id="loadingBox" class="processing-panel">
+                            <div class="processing-head">
+                                <div class="spinner-ring"></div>
+                                <div>
+                                    <div class="processing-title">🤖 AI Processing</div>
+                                    <div class="processing-stage" id="loadingStep">Initializing...</div>
+                                </div>
+                            </div>
+                            <div class="progress-track"><div class="bar"></div></div>
+                        </div>
+
+                        <div class="image-container">
+                            <div>
+                                <h3 style="font-size:13px;color:var(--ink-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;">Original</h3>
+                                <div class="preview-box" id="preview"><span class="placeholder">No image selected yet</span></div>
+                            </div>
+
+                            <div>
+                                <h3 style="font-size:13px;color:var(--ink-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;">Processed</h3>
+                                <div class="preview-box">
+                                    <img id="processedImage" style="width:100%;border-radius:10px;display:none;">
+                                    <span class="placeholder" id="processedPlaceholder">Result will appear after scanning</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="result-card" style="margin-top:20px;">
+                    <h3 style="margin-bottom:14px;">🚘 Scan Result</h3>
+
+                    <div class="result-row">
+                        <span class="k">Plate Number</span>
+                        <span class="v"><span class="plate-badge"><span class="plate-flag">IND</span><span class="plate-text" id="plateResult">-</span></span></span>
+                    </div>
+                    <div class="result-row"><span class="k">Owner</span><span class="v" id="ownerResult">-</span></div>
+                    <div class="result-row"><span class="k">Vehicle</span><span class="v" id="vehicleResult">-</span></div>
+                    <div class="result-row"><span class="k">FASTag</span><span class="v" id="fastagResult">-</span></div>
+                    <div class="result-row"><span class="k">Verification</span><span class="v"><span id="verifyResult" class="success">-</span></span></div>
+                    <div class="result-row"><span class="k">Old Balance</span><span class="v">₹<span id="oldBalance">-</span></span></div>
+                    <div class="result-row"><span class="k">Toll Deducted</span><span class="v">₹<span id="tollAmount">-</span></span></div>
+                    <div class="result-row"><span class="k">Remaining Balance</span><span class="v">₹<span id="newBalance">-</span></span></div>
+                </div>
+
+            </section>
+
+            <!-- VIDEO ANPR -->
+            <section class="page-section" id="sec-video">
+
+                <div class="section-head">
+                    <div>
+                        <h2>🎥 MLFF Video Detection</h2>
+                        <p class="desc">Upload a lane/toll-plaza video for multi-frame ANPR processing. This can take several minutes.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-body">
+
+                        <div class="dropzone" id="videoDropzone">
+                            <div class="dz-icon">🎬</div>
+                            <div class="dz-title">Click or drag a video here</div>
+                            <div class="dz-sub">MP4/AVI/MOV · toll-lane footage works best</div>
+                            <input type="file" id="videoInput" accept="video/*">
+                        </div>
+                        <div id="videoFileChip"></div>
+
+                        <div style="margin-top:16px;">
+                            <button class="btn btn-primary" onclick="scanVideo()" id="processVideoBtn">🎥 Process Video</button>
+                        </div>
+
+                        <div class="processing-panel" id="videoProcessingBox">
+                            <div class="processing-head">
+                                <div class="spinner-ring"></div>
+                                <div>
+                                    <div class="processing-title">Processing Video Feed</div>
+                                    <div class="processing-stage" id="videoStage">Uploading video...</div>
+                                </div>
+                            </div>
+                            <div class="progress-track"><div class="bar"></div></div>
+                            <div class="processing-note">
+                                Multi-frame detection, OCR consensus, and toll matching run frame-by-frame — this can take a few minutes depending on video length. Please keep this tab open.
+                            </div>
+                        </div>
+
+                        <video id="processedVideo" controls></video>
+
+                        <div id="videoStats"></div>
+
+                        <div class="panel" id="detectedVehiclesPanel" style="display:none;margin-top:20px;">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>🚘 Detected Vehicles</h3>
+                                    <div class="desc">One entry per unique vehicle finalized during this video</div>
+                                </div>
+                            </div>
+                            <div class="panel-body no-pad">
+                                <div class="table-wrap">
+                                    <table class="data-table" id="detectedVehiclesTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Plate Number</th>
+                                                <th>Status</th>
+                                                <th>Owner / Vehicle</th>
+                                                <th>Result / Reason</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- TRANSACTIONS -->
+            <section class="page-section" id="sec-transactions">
+
+                
+
+                <div class="panel">
+                    <div class="panel-body no-pad">
+                        <div class="table-wrap">
+                            <table class="data-table" id="transactionsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Plate Number</th>
+                                        <th>Amount</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- VIOLATIONS -->
+            <section class="page-section" id="sec-violations">
+
+                
+
+                <div class="panel">
+                    <div class="panel-body no-pad">
+                        <div class="table-wrap">
+                            <table class="data-table" id="violationsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Plate Number</th>
+                                        <th>Reason</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- SEARCH -->
+            <section class="page-section" id="sec-search">
+
+                <div class="section-head">
+                    <div>
+                        <h2> Search Vehicle</h2>
+                        <p class="desc">Look up a vehicle/FASTag record by plate number.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-body">
+                        <div class="field-grid">
+                            <div class="field">
+                                <label class="field-label" for="searchPlate">Plate Number</label>
+                                <input type="text" id="searchPlate" placeholder="DL3CAB1234">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="searchVehicle()">Search</button>
+                        <pre id="searchResult" style="margin-top:16px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:16px;font-size:12.5px;overflow-x:auto;"></pre>
+                    </div>
+                </div>
+
+            </section>
+
+        </div>
+
     </div>
 
-    <div class="card">
-        <h2>🚗 Vehicles</h2>
-        <h1 id="vehicles">Loading...</h1>
-    </div>
-
-    <div class="card">
-        <h2>💳 Transactions</h2>
-        <h1 id="transactions">Loading...</h1>
-    </div>
-
-    <div class="card">
-        <h2>🚨 Violations</h2>
-        <h1 id="violations">Loading...</h1>
-    </div>
-
 </div>
 
-<!-- AI Detection -->
-
-<!-- AI Detection -->
-
-<h2>🤖 MLFF Vehicle Scan</h2>
-
-<div class="upload-box">
-
-    <input
-        type="text"
-        id="fastagNumber"
-        placeholder="Enter FASTag Number (Example: FT0002)">
-
-    <br><br>
-
-    <input
-        type="file"
-        id="imageInput">
-
-    <br><br>
-
-    <button onclick="scanVehicle()">
-        🚗 Scan Vehicle
-    </button>
-
-</div>
-<div id="loadingBox" class="loading-box" style="display:none;">
-
-<h3>🤖 AI Processing</h3>
-
-<p id="loadingStep">
-Initializing...
-</p>
-
-</div>
-<br>
-
-<div class="image-container">
-
-<div>
-
-<h3>Original</h3>
-
-<div id="preview"></div>
-
-</div>
-
-<div>
-
-<h3>Processed</h3>
-
-<img
-id="processedImage"
-style="width:100%;border-radius:10px;display:none;">
-
-</div>
-
-</div>
-
-
-
-<div class="result-card">
-
-<h2>🚘 Scan Result</h2>
-
-<p><b>Plate Number:</b> <span id="plateResult">-</span></p>
-
-<p><b>Owner:</b> <span id="ownerResult">-</span></p>
-
-<p><b>Vehicle:</b> <span id="vehicleResult">-</span></p>
-
-<p><b>FASTag:</b> <span id="fastagResult">-</span></p>
-
-<p><b>Verification:</b> <span id="verifyResult" class="success">-</span></p>
-
-<p><b>Old Balance:</b> ₹<span id="oldBalance">-</span></p>
-
-<p><b>Toll Deducted:</b> ₹<span id="tollAmount">-</span></p>
-
-<p><b>Remaining Balance:</b> ₹<span id="newBalance">-</span></p>
-
-</div>
-
-<hr>
-
-<h2>🎥 MLFF Video Detection</h2>
-
-<input
-type="file"
-id="videoInput"
-accept="video/*">
-
-<br><br>
-
-<button onclick="scanVideo()">
-🎥 Process Video
-</button>
-
-<br><br>
-
-<video
-id="processedVideo"
-controls
-style="width:100%;display:none;">
-</video>
-
-<div id="videoStats"></div>
-<h2>🔍 Search Vehicle</h2>
-
-
-
-<input
-type="text"
-id="searchPlate"
-placeholder="DL3CAB1234">
-
-<button onclick="searchVehicle()">
-Search
-</button>
-
-<pre id="searchResult"></pre>
-<!-- Transactions -->
-
-<h2>📋 Recent Transactions</h2>
-
-<table id="transactionsTable">
-
-<thead>
-
-<tr>
-
-<th>Plate Number</th>
-<th>Amount</th>
-<th>Time</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-</tbody>
-
-</table>
-
-<!-- Chart -->
-<h2>💳 Recharge FASTag</h2>
-
-<input
-type="text"
-id="rechargePlate"
-placeholder="Plate Number">
-
-<input
-type="number"
-id="rechargeAmount"
-placeholder="Amount">
-
-<button onclick="rechargeFastag()">
-Recharge
-</button>
-
-<pre id="rechargeResult"></pre>
-<h2>📈 Revenue Analytics</h2>
-
-<canvas
-id="revenueChart"
-height="120">
-</canvas>
-
-<!-- Violations -->
-
-<h2>🚨 Recent Violations</h2>
-
-<table id="violationsTable">
-
-<thead>
-
-<tr>
-
-<th>Plate Number</th>
-<th>Reason</th>
-<th>Time</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-</tbody>
-
-</table>
+<div class="toast-container" id="toastContainer"></div>
 
 <script>
-async function showLoading(){
+/* NAVIGATION */
+const navItems = document.querySelectorAll(".nav-item");
+const sections = document.querySelectorAll(".page-section");
+const pageTitle = document.getElementById("pageTitle");
 
-    const box =
-    document.getElementById("loadingBox");
+function showSection(target){
+    sections.forEach(s => s.classList.toggle("active", s.id === target));
+    navItems.forEach(n => n.classList.toggle("active", n.dataset.target === target));
+    const activeNav = document.querySelector(`.nav-item[data-target="${target}"]`);
+    if(activeNav){ pageTitle.textContent = activeNav.textContent.trim(); }
+    document.getElementById("sidebar").classList.remove("open");
+}
 
-    const text =
-    document.getElementById("loadingStep");
+document.querySelectorAll(".nav-item[data-target]").forEach(item => {
+    item.addEventListener("click", () => showSection(item.dataset.target));
+});
 
-    box.style.display="block";
+document.querySelectorAll("[data-nav]").forEach(btn => {
+    btn.addEventListener("click", () => showSection(btn.dataset.nav));
+});
 
-    const steps=[
+document.getElementById("sidebarToggle").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.toggle("open");
+});
 
+/* TOASTS */
+function showToast(message, type){
+    const container = document.getElementById("toastContainer");
+    const toast = document.createElement("div");
+    toast.className = "toast " + (type || "");
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 4200);
+}
+
+/* IMAGE ANPR */
+const imageDropzone = document.getElementById("imageDropzone");
+const imageInput = document.getElementById("imageInput");
+const imageFileChip = document.getElementById("imageFileChip");
+
+imageDropzone.addEventListener("click", () => imageInput.click());
+imageDropzone.addEventListener("dragover", e => { e.preventDefault(); imageDropzone.classList.add("drag-over"); });
+imageDropzone.addEventListener("dragleave", () => imageDropzone.classList.remove("drag-over"));
+imageDropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    imageDropzone.classList.remove("drag-over");
+    if(e.dataTransfer.files.length){
+        imageInput.files = e.dataTransfer.files;
+        imageInput.dispatchEvent(new Event("change"));
+    }
+});
+
+imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
+    if(!file) return;
+    imageFileChip.innerHTML = `<span class="file-chip">📎 ${file.name}</span>`;
+    document.getElementById("preview").innerHTML =
+        `<img src="${URL.createObjectURL(file)}" style="max-width:100%;border-radius:10px;">`;
+});
+
+let loadingInterval = null;
+
+function startLoadingAnimation(){
+    const box = document.getElementById("loadingBox");
+    const text = document.getElementById("loadingStep");
+
+    const steps = [
         "📡 Reading FASTag...",
-
         "🚗 Detecting Vehicle...",
-
         "🔍 Running OCR...",
-
         "🧠 Matching Database...",
-
         "✅ Verifying Vehicle...",
-
         "💳 Deducting Toll..."
-
     ];
 
-    for(const s of steps){
-
-        text.innerHTML=s;
-
-        await new Promise(r=>setTimeout(r,400));
-
-    }
-
+    box.classList.add("active");
+    let i = 0;
+    text.textContent = steps[0];
+    loadingInterval = setInterval(() => {
+        i = (i + 1) % steps.length;
+        text.textContent = steps[i];
+    }, 500);
 }
-async function scanVehicle(){
-    await showLoading();
-    const file =
-    document.getElementById("imageInput").files[0];
 
-    const fastag =
-    document.getElementById("fastagNumber").value;
+function stopLoadingAnimation(){
+    clearInterval(loadingInterval);
+    document.getElementById("loadingBox").classList.remove("active");
+}
+
+async function scanVehicle(){
+
+    const file = document.getElementById("imageInput").files[0];
+    const fastag = document.getElementById("fastagNumber").value;
+
     document.getElementById("processedImage").style.display = "none";
+    document.getElementById("processedPlaceholder").style.display = "block";
 
     if(!file || !fastag){
-
-        alert("Enter FASTag Number and Select Image");
-
+        showToast("Enter FASTag Number and select an image", "error");
         return;
     }
-    document.getElementById("preview").innerHTML =
 
-    `<img
-    src="${URL.createObjectURL(file)}"
-    style="max-width:100%;border-radius:10px;">`;
+    startLoadingAnimation();
 
     const formData = new FormData();
+    formData.append("fastag_number", fastag);
+    formData.append("file", file);
 
-    formData.append(
-        "fastag_number",
-        fastag
-    );
+    let data;
+    try{
+        const response = await fetch("/scan-vehicle", {
+            method: "POST",
+            body: formData
+        });
+        data = await response.json();
+    } catch(err){
+        stopLoadingAnimation();
+        showToast("Network error while scanning vehicle", "error");
+        return;
+    }
 
-    formData.append(
-        "file",
-        file
-    );
+    stopLoadingAnimation();
 
-    const response =
-    await fetch("/scan-vehicle",{
-
-        method:"POST",
-
-        body:formData
-
-    });
-
-    const data =
-    await response.json();
-    document.getElementById("loadingBox").style.display = "none";
     if(!data.success){
 
-    alert(data.message);
+        // A real plate can still have been detected even though
+        // verification/matching failed (unregistered plate, FASTag
+        // mismatch) - don't discard it, show it in the same result
+        // area used for a successful scan.
+        const detectedPlate = data.plate_number || data.ocr_plate;
 
-    return;
+        if(detectedPlate){
+            document.getElementById("plateResult").innerHTML = detectedPlate;
+            document.getElementById("ownerResult").innerHTML = data.owner_name || "-";
+            document.getElementById("vehicleResult").innerHTML = data.vehicle_name || "-";
+            document.getElementById("fastagResult").innerHTML = data.fastag_number || "-";
 
+            const verify = document.getElementById("verifyResult");
+            verify.innerHTML = data.verification || "VIOLATION";
+            verify.className = "danger";
+
+            document.getElementById("oldBalance").innerHTML = (data.old_balance != null) ? data.old_balance : "-";
+            document.getElementById("tollAmount").innerHTML = (data.toll_amount != null) ? data.toll_amount : "-";
+            document.getElementById("newBalance").innerHTML = (data.remaining_balance != null) ? data.remaining_balance : "-";
+
+            if(data.processed_image){
+                document.getElementById("processedImage").src = data.processed_image;
+                document.getElementById("processedImage").style.display = "block";
+                document.getElementById("processedPlaceholder").style.display = "none";
+            }
+
+            showToast(data.message || data.reason || "Verification failed", "error");
+
+            loadDashboard();
+            loadTransactions();
+            loadViolations();
+            return;
+        }
+
+        // No plate was ever detected (OCR/detection genuinely failed) -
+        // existing behavior, unchanged.
+        showToast(data.message || "Scan failed", "error");
+        return;
     }
 
-    document.getElementById("plateResult").innerHTML =
-    data.plate_number;
-
-    document.getElementById("ownerResult").innerHTML =
-    data.owner_name;
-
-    document.getElementById("vehicleResult").innerHTML =
-    data.vehicle_name;
-
-    document.getElementById("fastagResult").innerHTML =
-    data.fastag_number;
+    document.getElementById("plateResult").innerHTML = data.plate_number;
+    document.getElementById("ownerResult").innerHTML = data.owner_name;
+    document.getElementById("vehicleResult").innerHTML = data.vehicle_name;
+    document.getElementById("fastagResult").innerHTML = data.fastag_number;
 
     const verify = document.getElementById("verifyResult");
-
     verify.innerHTML = data.verification;
+    verify.className = (data.verification === "VERIFIED") ? "success" : "danger";
 
-    if(data.verification === "VERIFIED"){
-
-        verify.className = "success";
-
-    }else{
-
-        verify.className = "danger";
-
-    }
-
-    document.getElementById("oldBalance").innerHTML =
-    data.old_balance;
-
-    document.getElementById("tollAmount").innerHTML =
-    data.toll_amount;
-
-    document.getElementById("newBalance").innerHTML =
-    data.remaining_balance;
+    document.getElementById("oldBalance").innerHTML = data.old_balance;
+    document.getElementById("tollAmount").innerHTML = data.toll_amount;
+    document.getElementById("newBalance").innerHTML = data.remaining_balance;
 
     if(data.processed_image){
-
-        document.getElementById("processedImage").src =
-        data.processed_image;
-
-        document.getElementById("processedImage").style.display =
-        "block";
+        document.getElementById("processedImage").src = data.processed_image;
+        document.getElementById("processedImage").style.display = "block";
+        document.getElementById("processedPlaceholder").style.display = "none";
     }
 
+    showToast("Vehicle scan complete", "success");
+
     loadDashboard();
-
     loadTransactions();
-
     loadViolations();
-
 }
 
+/* ANALYTICS / TABLES */
 function loadDashboard(){
-
     fetch("/analytics/dashboard")
-
-    .then(res=>res.json())
-
-    .then(data=>{
-
-        revenue.innerHTML="₹ "+data.total_revenue;
-
-        vehicles.innerHTML=data.total_vehicles;
-
-        transactions.innerHTML=data.total_transactions;
-
-        violations.innerHTML=data.total_violations;
-
+    .then(res => res.json())
+    .then(data => {
+        revenue.innerHTML = "₹ " + data.total_revenue;
+        vehicles.innerHTML = data.total_vehicles;
+        transactions.innerHTML = data.total_transactions;
+        violations.innerHTML = data.total_violations;
     });
-
 }
 
 function loadTransactions(){
-
     fetch("/analytics/recent-transactions")
+    .then(res => res.json())
+    .then(data => {
+        let body = document.querySelector("#transactionsTable tbody");
 
-    .then(res=>res.json())
+        if(!data || data.length === 0){
+            body.innerHTML = `<tr><td colspan="3"><div class="empty-state"><div class="icon">💳</div><div class="title">No transactions yet</div><div class="sub">Successful toll deductions will appear here.</div></div></td></tr>`;
+            return;
+        }
 
-    .then(data=>{
-
-        let body=document.querySelector("#transactionsTable tbody");
-
-        body.innerHTML="";
-
-        data.forEach(item=>{
-
-            body.innerHTML+=`
-
+        body.innerHTML = "";
+        data.forEach(item => {
+            body.innerHTML += `
             <tr>
-
-            <td>${item.plate_number}</td>
-
-            <td>₹${item.amount}</td>
-
-            <td>${item.time}</td>
-
-            </tr>
-
-            `;
-
+                <td class="plate-mono">${item.plate_number}</td>
+                <td>₹${item.amount}</td>
+                <td>${item.time}</td>
+            </tr>`;
         });
-
     });
-
 }
 
 function loadViolations(){
-
     fetch("/analytics/recent-violations")
+    .then(res => res.json())
+    .then(data => {
+        let body = document.querySelector("#violationsTable tbody");
 
-    .then(res=>res.json())
+        if(!data || data.length === 0){
+            body.innerHTML = `<tr><td colspan="3"><div class="empty-state"><div class="icon">🚨</div><div class="title">No violations recorded</div><div class="sub">Unmatched plate events will appear here.</div></div></td></tr>`;
+            return;
+        }
 
-    .then(data=>{
-
-        let body=document.querySelector("#violationsTable tbody");
-
-        body.innerHTML="";
-
-        data.forEach(item=>{
-
-            body.innerHTML+=`
-
+        body.innerHTML = "";
+        data.forEach(item => {
+            body.innerHTML += `
             <tr>
-
-            <td>${item.plate_number}</td>
-
-            <td>${item.reason}</td>
-
-            <td>${item.time}</td>
-
-            </tr>
-
-            `;
-
+                <td class="plate-mono">${item.plate_number}</td>
+                <td><span class="badge badge-danger">${item.reason}</span></td>
+                <td>${item.time}</td>
+            </tr>`;
         });
-
     });
-
 }
 
 function loadChart(){
-
     fetch("/analytics/revenue-chart")
-
-    .then(res=>res.json())
-
-    .then(data=>{
-
-        new Chart(document.getElementById("revenueChart"),{
-
-            type:"line",
-
-            data:{
-
-                labels:data.labels,
-
-                datasets:[{
-
-                    label:"Revenue",
-
-                    data:data.values,
-
-                    borderWidth:3,
-
-                    fill:false
-
+    .then(res => res.json())
+    .then(data => {
+        new Chart(document.getElementById("revenueChart"), {
+            type: "line",
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: "Revenue",
+                    data: data.values,
+                    borderWidth: 3,
+                    borderColor: "#0f8a58",
+                    backgroundColor: "rgba(15,138,88,.08)",
+                    fill: true,
+                    tension: .35,
+                    pointBackgroundColor: "#0f8a58"
                 }]
-
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { grid: { color: "#eef1f8" } },
+                    x: { grid: { display: false } }
+                }
             }
-
         });
-
     });
-
 }
 
 loadDashboard();
-
 loadTransactions();
-
 loadViolations();
-
 loadChart();
 
-setInterval(()=>{
-
+setInterval(() => {
     loadDashboard();
-
     loadTransactions();
-
     loadViolations();
+}, 5000);
 
-},5000);
+/* SEARCH */
 async function searchVehicle(){
-
-    let plate =
-    document.getElementById("searchPlate").value;
-
-    let response =
-    await fetch("/search/"+plate);
-
-    let data =
-    await response.json();
-
-    document.getElementById("searchResult").textContent =
-    JSON.stringify(data,null,4);
-
+    let plate = document.getElementById("searchPlate").value;
+    if(!plate){
+        showToast("Enter a plate number to search", "error");
+        return;
+    }
+    let response = await fetch("/search/" + plate);
+    let data = await response.json();
+    document.getElementById("searchResult").textContent = JSON.stringify(data, null, 4);
 }
-async function rechargeFastag(){
 
-    const response = await fetch("/recharge",{
+/* VIDEO ANPR */
+const videoDropzone = document.getElementById("videoDropzone");
+const videoInput = document.getElementById("videoInput");
+const videoFileChip = document.getElementById("videoFileChip");
 
-        method:"POST",
+videoDropzone.addEventListener("click", () => videoInput.click());
+videoDropzone.addEventListener("dragover", e => { e.preventDefault(); videoDropzone.classList.add("drag-over"); });
+videoDropzone.addEventListener("dragleave", () => videoDropzone.classList.remove("drag-over"));
+videoDropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    videoDropzone.classList.remove("drag-over");
+    if(e.dataTransfer.files.length){
+        videoInput.files = e.dataTransfer.files;
+        videoInput.dispatchEvent(new Event("change"));
+    }
+});
 
-        headers:{
-            "Content-Type":"application/json"
-        },
+videoInput.addEventListener("change", () => {
+    const file = videoInput.files[0];
+    if(!file) return;
+    const sizeMb = (file.size / (1024*1024)).toFixed(1);
+    videoFileChip.innerHTML = `<span class="file-chip">🎬 ${file.name} · ${sizeMb} MB</span>`;
+});
 
-        body:JSON.stringify({
+let videoStageInterval = null;
+let isProcessingVideo = false;
 
-            plate_number:
-            document.getElementById("rechargePlate").value,
+const videoStageMessages = [
+    "Uploading video...",
+    "Detecting vehicles frame-by-frame...",
+    "Tracking plates across frames...",
+    "Running OCR & multi-frame consensus...",
+    "Matching against vehicle database...",
+    "Processing tolls & violations...",
+    "Finalizing annotated output video..."
+];
 
-            amount:
-            Number(
-                document.getElementById("rechargeAmount").value
-            )
+function startVideoProcessingUI(){
+    const box = document.getElementById("videoProcessingBox");
+    const stage = document.getElementById("videoStage");
+    box.classList.add("active");
 
-        })
+    let i = 0;
+    stage.textContent = videoStageMessages[0];
+    videoStageInterval = setInterval(() => {
+        i = (i + 1) % videoStageMessages.length;
+        stage.textContent = videoStageMessages[i];
+    }, 2600);
+}
 
+function stopVideoProcessingUI(){
+    clearInterval(videoStageInterval);
+    document.getElementById("videoProcessingBox").classList.remove("active");
+}
+
+function renderDetectedVehicles(list){
+    const panel = document.getElementById("detectedVehiclesPanel");
+    const body = document.querySelector("#detectedVehiclesTable tbody");
+
+    if(!list || list.length === 0){
+        panel.style.display = "none";
+        return;
+    }
+
+    body.innerHTML = "";
+    list.forEach(item => {
+        const badgeClass = item.status === "MATCHED" ? "badge-success" : "badge-danger";
+        const ownerInfo = item.owner_name || "-";
+        const resultText = item.message || item.reason || "-";
+        body.innerHTML += `
+        <tr>
+            <td class="plate-mono">${item.plate_number}</td>
+            <td><span class="badge ${badgeClass}">${item.status}</span></td>
+            <td>${ownerInfo}</td>
+            <td>${resultText}</td>
+        </tr>`;
     });
 
-    const data = await response.json();
-
-    document.getElementById("rechargeResult").textContent =
-    JSON.stringify(data,null,4);
-
-    loadDashboard();
-
+    panel.style.display = "block";
 }
+
 async function scanVideo(){
 
-    const file =
-    document.getElementById("videoInput").files[0];
+    if(isProcessingVideo) return;
+
+    const file = document.getElementById("videoInput").files[0];
 
     if(!file){
-
-        alert("Please Select Video");
-
+        showToast("Please select a video first", "error");
         return;
     }
+
+    isProcessingVideo = true;
+    const btn = document.getElementById("processVideoBtn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Processing...";
+
+    startVideoProcessingUI();
 
     const formData = new FormData();
+    formData.append("file", file);
 
-    formData.append(
-        "file",
-        file
-    );
-
-    const response =
-    await fetch(
-        "/scan-video",
-        {
-            method:"POST",
-            body:formData
-        }
-    );
-
-    const data =
-    await response.json();
-    console.log("VIDEO RESPONSE:", data);
-    alert(JSON.stringify(data));
-
-    if(!data.success){
-
-        alert(data.message);
-
+    let data;
+    try{
+        const response = await fetch("/scan-video", {
+            method: "POST",
+            body: formData
+        });
+        data = await response.json();
+    } catch(err){
+        stopVideoProcessingUI();
+        isProcessingVideo = false;
+        btn.disabled = false;
+        btn.textContent = "🎥 Process Video";
+        showToast("Network error while processing video", "error");
         return;
     }
 
-    const video =
-    document.getElementById("processedVideo");
+    stopVideoProcessingUI();
+    isProcessingVideo = false;
+    btn.disabled = false;
+    btn.textContent = "🎥 Process Video";
 
-    video.src =
-    "/" + data.processed_video;
+    if(!data.success){
+        showToast(data.message || "Video processing failed", "error");
+        return;
+    }
 
-    video.style.display =
-    "block";
+    const video = document.getElementById("processedVideo");
+    video.src = "/" + data.processed_video;
+    video.style.display = "block";
 
     document.getElementById("videoStats").innerHTML = `
-
-        <h3>Video Analytics</h3>
-
-        <p><b>Total Frames:</b> ${data.total_frames}</p>
-
-        <p><b>FPS:</b> ${data.fps}</p>
-
-        <p><b>Resolution:</b> ${data.resolution}</p>
-
-    
-        
-
-        <p><b>Matched Vehicles:</b> ${data.matched}</p>
-        <p><b>Violations:</b> ${data.violations}</p>
-
+        <div class="stat-grid">
+            <div class="stat-tile"><div class="k">Total Frames</div><div class="v">${data.total_frames}</div></div>
+            <div class="stat-tile"><div class="k">FPS</div><div class="v">${data.fps}</div></div>
+            <div class="stat-tile"><div class="k">Resolution</div><div class="v">${data.resolution}</div></div>
+            <div class="stat-tile"><div class="k">Matched Vehicles</div><div class="v">${data.matched}</div></div>
+            <div class="stat-tile"><div class="k">Violations</div><div class="v">${data.violations}</div></div>
+        </div>
     `;
+
+    renderDetectedVehicles(data.detected_vehicles);
+
+    showToast("Video processing complete", "success");
+
+    loadDashboard();
+    loadTransactions();
+    loadViolations();
 }
 </script>
 

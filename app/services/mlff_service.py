@@ -55,7 +55,13 @@ def process_vehicle(
 
                 "fraud": True,
 
+                "verification": "VIOLATION",
+
+                "plate_number": anpr_result["vehicle"]["plate_number"],
+
                 "reason": verification["reason"],
+
+                "message": verification["reason"],
 
                 "processed_image":
                 anpr_result.get("processed_image", "")

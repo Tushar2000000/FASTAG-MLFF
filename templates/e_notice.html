@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FASTAG MLFF | E-Notice</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.notice-wrap{max-width:980px;margin:0 auto}.notice-actions{display:flex;justify-content:flex-end;gap:10px;margin-bottom:18px}
+.notice-sheet{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);overflow:hidden}
+.notice-top{background:linear-gradient(135deg,var(--navy-950),var(--navy-800));color:#fff;padding:28px 32px;display:flex;justify-content:space-between;gap:20px}
+.notice-brand{display:flex;gap:14px;align-items:center}.notice-logo{width:54px;height:54px;border-radius:15px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:27px}
+.notice-brand h1{font-size:22px}.notice-brand p{color:#b9c6e5;font-size:12px;margin-top:4px}.notice-status{text-align:right}.notice-status small{color:#9fb0d4}.notice-status strong{display:block;font-size:17px;margin-top:4px}
+.demo-banner{padding:10px 20px;text-align:center;background:#fff7e8;border-bottom:1px solid #f2d7a5;color:#855c0c;font-size:11px;font-weight:800}
+.notice-body{padding:30px 32px}.notice-title{text-align:center;margin-bottom:26px}.notice-title h2{font-size:22px}.notice-title p{font-size:12px;color:var(--ink-500);margin-top:6px}
+.notice-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:24px}.info-box{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--surface-alt)}
+.k{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-400);margin-bottom:5px}.v{font-size:14px;font-weight:750;color:var(--ink-800)}
+.plate-display{display:inline-block;background:#fff;border:3px solid #151515;border-radius:7px;padding:7px 18px;font-size:21px;font-weight:900;letter-spacing:2px;color:#111}
+.section-title{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:24px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.violation-box{display:flex;gap:14px;padding:18px;border:1px solid var(--danger-soft-border);background:var(--danger-soft);border-radius:14px}.violation-box h3{font-size:15px;color:#8f2020}.violation-box p{font-size:12px;color:var(--ink-600);line-height:1.6;margin-top:5px}
+.amount-table{width:100%;border-collapse:collapse}.amount-table td{padding:11px 4px;border-bottom:1px solid var(--border);font-size:13px}.amount-table td:last-child{text-align:right;font-weight:750}.amount-table .total td{font-size:16px;font-weight:900;border-bottom:0;padding-top:16px}
+.payment-status{display:inline-flex;padding:7px 12px;border-radius:999px;background:var(--danger-soft);border:1px solid var(--danger-soft-border);color:#a52929;font-size:11px;font-weight:850}
+.notice-footer{margin-top:28px;padding-top:20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:20px}.notice-footer p{font-size:11px;color:var(--ink-500);line-height:1.6;max-width:680px}.seal{width:68px;height:68px;border:2px solid var(--green-600);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--green-700);font-size:9px;font-weight:900;text-align:center}
+@media(max-width:700px){.notice-top{flex-direction:column}.notice-status{text-align:left}.notice-grid{grid-template-columns:1fr}.notice-body{padding:22px 18px}.notice-footer{flex-direction:column}}
+@media print{.sidebar-toggle,.sidebar,.topbar,.notice-actions{display:none!important}.app-shell,.main-col{display:block!important}.content{padding:0!important}.notice-sheet{box-shadow:none;border:0}}
+
+.generator-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:22px;margin-bottom:22px}
+.generator-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}.generator-head h2{font-size:18px}.generator-head p{font-size:12px;color:var(--ink-500);margin-top:5px}
+.generator-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.gen-field{display:flex;flex-direction:column;gap:6px}.gen-field.full{grid-column:1/-1}.gen-field label{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-500)}
+.gen-field input,.gen-field select,.gen-field textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink-800);font:inherit;font-size:13px;outline:none}.gen-field textarea{min-height:84px;resize:vertical}.gen-field input:focus,.gen-field select:focus,.gen-field textarea:focus{border-color:var(--green-500);box-shadow:0 0 0 3px rgba(18,160,105,.1)}
+.generator-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+@media(max-width:850px){.generator-grid{grid-template-columns:1fr 1fr}}@media(max-width:560px){.generator-grid{grid-template-columns:1fr}}
+@media print{.generator-panel{display:none!important}}
+
+
+.notice-sheet{transition:opacity .2s ease,transform .2s ease}
+.notice-sheet.notice-empty{opacity:.72}
+.payment-status.status-paid{background:#eaf8f1;border-color:#b9e5cf;color:#087443}
+.payment-status.status-pending{background:#fff7e8;border-color:#f2d7a5;color:#855c0c}
+.input-error{border-color:#d64545!important;box-shadow:0 0 0 3px rgba(214,69,69,.10)!important}
+.form-message{display:none;margin-top:14px;padding:11px 13px;border-radius:10px;font-size:12px;font-weight:700}
+.form-message.show{display:block}.form-message.error{background:#fff0f0;border:1px solid #f1bcbc;color:#9f2525}
+.form-message.success{background:#eaf8f1;border:1px solid #b9e5cf;color:#087443}
+@media print{body{background:#fff!important}.notice-wrap{max-width:none!important}.notice-sheet{border:0!important;border-radius:0!important}.demo-banner{-webkit-print-color-adjust:exact;print-color-adjust:exact}.notice-top{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+</style>
+</head>
+<body>
+<button class="sidebar-toggle" id="sidebarToggle">☰</button>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+<div class="sidebar-brand"><div class="brand-mark">🛣️</div><div class="brand-text"><div class="title">FASTAG MLFF</div><div class="subtitle">By Tushar</div></div></div>
+<nav class="sidebar-nav">
+
+    <div class="nav-section-label">Overview</div>
+
+    <a class="nav-item" href="/dashboard" style="text-decoration:none;">
+        <span class="nav-icon">🏠</span> Home
+    </a>
+
+    <a class="nav-item" href="/how-it-works" style="text-decoration:none;">
+        <span class="nav-icon">🧠</span> How It Works
+    </a>
+
+    <div class="nav-section-label">AI Recognition</div>
+
+    <a class="nav-item" href="/dashboard#sec-image" style="text-decoration:none;">
+        <span class="nav-icon">🖼️</span> Image ANPR Scan
+    </a>
+
+    <a class="nav-item" href="/dashboard#sec-video" style="text-decoration:none;">
+        <span class="nav-icon">🎥</span> Video ANPR Processing
+    </a>
+
+    <div class="nav-section-label">Operations</div>
+
+    <a class="nav-item" href="/dashboard#sec-transactions" style="text-decoration:none;">
+        <span class="nav-icon">💳</span> Transactions
+    </a>
+
+    <a class="nav-item" href="/dashboard#sec-violations" style="text-decoration:none;">
+        <span class="nav-icon">🚨</span> Violations
+    </a>
+
+    <a class="nav-item" href="/dashboard#sec-search" style="text-decoration:none;">
+        <span class="nav-icon">🔍</span> FASTag / Vehicle Lookup
+    </a>
+
+    <a class="nav-item active" href="/e-notice" style="text-decoration:none;">
+        <span class="nav-icon">📄</span> E-Notice Generator
+    </a>
+
+</nav>
+<div class="sidebar-footer"><div class="status-chip"><span class="status-dot"></span> System Online</div><a href="/admin" class="sidebar-logout">🛠 Admin Panel →</a></div>
+</aside>
+
+<div class="main-col">
+<div class="topbar"><div><div class="topbar-title">📄 Electronic Violation Notice</div><div class="topbar-sub">FASTAG MLFF · Automated Violation Management</div></div><div class="topbar-right"><span class="pill">🚨 Violation Record</span></div></div>
+<main class="content"><div class="notice-wrap">
+
+<section class="generator-panel">
+  <div class="generator-head">
+    <div>
+      <h2>📝 Manual E-Notice Generator</h2>
+      <p>Enter vehicle and notice details, then generate the preview below.</p>
+    </div>
+    <span class="badge badge-success">Manual Entry</span>
+  </div>
+
+  <div class="generator-grid">
+    <div class="gen-field"><label>Vehicle Registration</label><input id="inPlate" placeholder="e.g. HR51AB1234" autocomplete="off"></div>
+    <div class="gen-field"><label>E-Notice ID</label><input id="inNoticeId" readonly title="Generated automatically"></div>
+    <div class="gen-field"><label>Payment Status</label><select id="inStatus"><option>UNPAID</option><option>PAID</option><option>PENDING</option></select></div>
+
+    <div class="gen-field"><label>Detection Date & Time</label><input id="inDate" type="datetime-local"></div>
+    <div class="gen-field"><label>Detection Source</label><input id="inSource" value="AI ANPR / MLFF Video Pipeline"></div>
+    <div class="gen-field"><label>Location</label><input id="inLocation" value="FASTAG MLFF Demo Tolling Zone"></div>
+
+    <div class="gen-field"><label>Transaction Reference</label><input id="inTransaction" placeholder="e.g. TXN-MLFF-000123"></div>
+    <div class="gen-field"><label>Violation Type</label><input id="inViolationType" placeholder="e.g. Toll Payment Failure"></div>
+    <div class="gen-field"><label>Toll Amount (₹)</label><input id="inToll" type="number" min="0" step="0.01" value="100"></div>
+
+    <div class="gen-field"><label>Penalty / Charge (₹)</label><input id="inPenalty" type="number" min="0" step="0.01" value="200"></div>
+    <div class="gen-field full"><label>Violation Reason</label><textarea id="inReason" placeholder="Enter the reason for issuing this notice..."></textarea></div>
+  </div>
+
+  <div id="formMessage" class="form-message"></div>
+  <div class="generator-actions">
+    <button class="btn btn-secondary" type="button" onclick="resetForm()">🧹 Clear Form</button>
+    <button class="btn btn-primary" type="button" onclick="generateNotice()">⚡ Generate E-Notice</button>
+  </div>
+</section>
+
+<div class="notice-actions"><button class="btn btn-secondary" onclick="history.back()">← Back</button><button class="btn btn-primary" onclick="printNotice()">⬇ Download / Print PDF</button></div>
+
+<article class="notice-sheet notice-empty" id="noticeSheet">
+<header class="notice-top">
+<div class="notice-brand"><div class="notice-logo">🛣️</div><div><h1>FASTAG MLFF</h1><p>AI-Powered Multi-Lane Free Flow Tolling System</p></div></div>
+<div class="notice-status"><small>E-NOTICE REFERENCE</small><strong><span id="outNoticeId">EN-2026-000123</span></strong></div>
+</header>
+<div class="demo-banner"> ELECTRONIC TOLL VIOLATION NOTICE </div>
+
+<div class="notice-body">
+
+
+<div class="notice-grid">
+<div class="info-box"><div class="k">Vehicle Registration</div><div class="v"><span class="plate-display"><span id="outPlate">HR51AB1234</span></span></div></div>
+<div class="info-box"><div class="k">Notice Status</div><div class="v"><span class="payment-status">● <span id="outStatus">UNPAID</span></span></div></div>
+<div class="info-box"><div class="k">Detection Date & Time</div><div class="v"><span id="outDate">11 Jul 2026 · 10:42 AM</span></div></div>
+<div class="info-box"><div class="k">Detection Source</div><div class="v"><span id="outSource">AI ANPR / MLFF Video Pipeline</span></div></div>
+<div class="info-box"><div class="k">Location</div><div class="v"><span id="outLocation">FASTAG MLFF Demo Tolling Zone</span></div></div>
+<div class="info-box"><div class="k">Transaction Reference</div><div class="v"><span id="outTransaction">TXN-MLFF-000123</span></div></div>
+</div>
+
+<div class="section-title">Violation Details</div>
+<div class="violation-box"><div style="font-size:25px">🚨</div><div><h3><span id="outViolationType">Toll Payment / Vehicle Verification Failure</span></h3><p><span id="outReason">The vehicle was detected by the ANPR system, but the toll transaction could not be completed successfully. The event has been recorded for administrative review.</span></p></div></div>
+
+<div class="section-title">Amount Summary</div>
+<table class="amount-table">
+<tr><td>Applicable Toll Amount</td><td>₹<span id="outToll">100.00</span></td></tr>
+<tr><td>Penalty / Administrative Charge</td><td>₹<span id="outPenalty">200.00</span></td></tr>
+<tr class="total"><td>Total Payable</td><td>₹<span id="outTotal">300.00</span></td></tr>
+</table>
+
+<div class="section-title">System Processing Trail</div>
+<div class="notice-grid">
+<div class="info-box"><div class="k">ANPR Detection</div><div class="v">✓ Vehicle plate captured</div></div>
+<div class="info-box"><div class="k">OCR Recognition</div><div class="v">✓ Registration extracted</div></div>
+<div class="info-box"><div class="k">Database Verification</div><div class="v">✓ Vehicle record checked</div></div>
+<div class="info-box"><div class="k">Final Outcome</div><div class="v">⚠ Violation recorded</div></div>
+</div>
+
+
+</div>
+</article>
+</div></main>
+</div>
+</div>
+<script>
+const sidebarToggle = document.getElementById("sidebarToggle");
+sidebarToggle.addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+
+function value(id){ return document.getElementById(id).value.trim(); }
+function setText(id, text){ document.getElementById(id).textContent = text; }
+
+function makeNoticeId(){
+  const now = new Date();
+  const stamp =
+    now.getFullYear().toString() +
+    String(now.getMonth()+1).padStart(2,"0") +
+    String(now.getDate()).padStart(2,"0") + "-" +
+    String(now.getHours()).padStart(2,"0") +
+    String(now.getMinutes()).padStart(2,"0") +
+    String(now.getSeconds()).padStart(2,"0");
+  return "EN-" + stamp;
+}
+
+function setCurrentDate(){
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById("inDate").value = now.toISOString().slice(0,16);
+}
+
+function formatDateTime(raw){
+  if(!raw) return new Date().toLocaleString("en-IN", {dateStyle:"medium", timeStyle:"short"});
+  return new Date(raw).toLocaleString("en-IN", {dateStyle:"medium", timeStyle:"short"});
+}
+
+function showMessage(text, type){
+  const box = document.getElementById("formMessage");
+  box.textContent = text;
+  box.className = "form-message show " + type;
+}
+
+function clearErrors(){
+  document.querySelectorAll(".input-error").forEach(el => el.classList.remove("input-error"));
+}
+
+function generateNotice(){
+  clearErrors();
+
+  const plateInput = document.getElementById("inPlate");
+  const plate = plateInput.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const violationType = value("inViolationType");
+  const reason = value("inReason");
+
+  const missing = [];
+  if(!plate){ missing.push(plateInput); }
+  if(!violationType){ missing.push(document.getElementById("inViolationType")); }
+  if(!reason){ missing.push(document.getElementById("inReason")); }
+
+  if(missing.length){
+    missing.forEach(el => el.classList.add("input-error"));
+    missing[0].focus();
+    showMessage("Please fill Vehicle Registration, Violation Type, and Violation Reason.", "error");
+    return;
+  }
+
+  plateInput.value = plate;
+
+  const toll = Math.max(0, Number(document.getElementById("inToll").value) || 0);
+  const penalty = Math.max(0, Number(document.getElementById("inPenalty").value) || 0);
+  const status = value("inStatus") || "UNPAID";
+
+  setText("outPlate", plate);
+  setText("outNoticeId", value("inNoticeId"));
+  setText("outStatus", status);
+  setText("outDate", formatDateTime(document.getElementById("inDate").value));
+  setText("outSource", value("inSource") || "AI ANPR / MLFF Video Pipeline");
+  setText("outLocation", value("inLocation") || "FASTAG MLFF Demo Tolling Zone");
+  setText("outTransaction", value("inTransaction") || "N/A");
+  setText("outViolationType", violationType);
+  setText("outReason", reason);
+  setText("outToll", toll.toFixed(2));
+  setText("outPenalty", penalty.toFixed(2));
+  setText("outTotal", (toll + penalty).toFixed(2));
+
+  const statusBadge = document.querySelector(".payment-status");
+  statusBadge.classList.remove("status-paid", "status-pending");
+  if(status === "PAID") statusBadge.classList.add("status-paid");
+  if(status === "PENDING") statusBadge.classList.add("status-pending");
+
+  document.getElementById("noticeSheet").classList.remove("notice-empty");
+  showMessage("E-Notice generated successfully. Review it below before saving as PDF.", "success");
+  document.getElementById("noticeSheet").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function resetForm(){
+  document.getElementById("inPlate").value = "";
+  document.getElementById("inNoticeId").value = makeNoticeId();
+  document.getElementById("inStatus").value = "UNPAID";
+  setCurrentDate();
+  document.getElementById("inSource").value = "AI ANPR / MLFF Video Pipeline";
+  document.getElementById("inLocation").value = "FASTAG MLFF Demo Tolling Zone";
+  document.getElementById("inTransaction").value = "";
+  document.getElementById("inViolationType").value = "";
+  document.getElementById("inToll").value = "100";
+  document.getElementById("inPenalty").value = "200";
+  document.getElementById("inReason").value = "";
+  clearErrors();
+  document.getElementById("formMessage").className = "form-message";
+  document.getElementById("noticeSheet").classList.add("notice-empty");
+  document.getElementById("inPlate").focus();
+}
+
+function printNotice(){
+  if(document.getElementById("noticeSheet").classList.contains("notice-empty")){
+    showMessage("Generate the E-Notice first, then use Download / Print PDF.", "error");
+    document.querySelector(".generator-panel").scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
+  window.print();
+}
+
+document.getElementById("inPlate").addEventListener("input", function(){
+  this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+});
+
+document.getElementById("inNoticeId").value = makeNoticeId();
+setCurrentDate();
+</script>
+</body>
+</html>

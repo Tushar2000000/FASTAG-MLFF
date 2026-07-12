@@ -1,0 +1,48 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# macOS
+.DS_Store
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Large archives
+*.zip
+
+# Logs
+*.log
+logs/
+
+# Runtime uploads / outputs
+uploads/
+processed/
+processed_video/
+
+# Test/generated images
+*_processed.jpg
+prediction.jpg
+test_output.jpg
+test_result.jpg
+*_plate.jpg
+
+# Datasets
+datasets/
+
+# Database backups
+*.sql
+
+# IDE
+.vscode/
+.idea/
+
+# Local backup/experimental files
+*_OPTIMIZED.py
+*_WORKING.py

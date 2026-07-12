@@ -1,61 +1,124 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-
-<title>FASTAG Login</title>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FASTAG MLFF | Secure Admin Access</title>
 <link rel="stylesheet" href="/static/style.css">
-
 </head>
 
 <body>
 
-<div class="navbar">
+<div class="login-shell">
 
-<h1>FASTAG MLFF Login</h1>
+    <!-- Brand / pitch side -->
+    <div class="login-side">
+
+        <div class="login-brand">
+            <div class="brand-mark">🛣️</div>
+            <div>
+                <div class="title">FASTAG MLFF</div>
+                <div class="subtitle">Intelligent Highway Tolling</div>
+            </div>
+        </div>
+
+        <div class="login-pitch">
+            <h2>AI-powered Multi-Lane Free Flow tolling &amp; command center.</h2>
+            <p>
+                Real-time ANPR, automated FASTag verification, and continuous
+                toll operations monitoring — built as an intelligent
+                transportation systems project.
+            </p>
+
+            <ul class="login-feature-list">
+                <li><span class="dot"></span> Image &amp; Video ANPR recognition pipeline</li>
+                <li><span class="dot"></span> Automated FASTag matching &amp; toll deduction</li>
+                <li><span class="dot"></span> Live violation detection &amp; review queue</li>
+                <li><span class="dot"></span> Revenue &amp; operations analytics</li>
+            </ul>
+        </div>
+
+        <div class="login-footnote">
+            FASTAG MLFF Project · BY TUSHAR MENDIRATTA
+        </div>
+
+    </div>
+
+    <!-- Login form side -->
+    <div class="login-form-side">
+
+        <div class="login-card">
+
+            <h1>Secure Admin Access</h1>
+            <p class="lead">Sign in to reach the toll operations control center.</p>
+
+            {% if error %}
+            <div class="login-error">⚠ {{ error }}</div>
+            {% endif %}
+
+            <form action="/login" method="post" id="loginForm">
+
+                <div class="field">
+                    <label class="field-label" for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Enter admin username"
+                        autocomplete="username"
+                        required>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="password">Password</label>
+                    <div class="password-wrap">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter password"
+                            autocomplete="current-password"
+                            required>
+                        <button type="button" class="password-toggle" id="togglePassword" aria-label="Show password">👁</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">
+                    <span id="loginBtnText">Sign In</span>
+                </button>
+
+            </form>
+
+            
+
+        </div>
+
+    </div>
 
 </div>
 
-<div class="card" style="width:400px;margin:60px auto;">
+<script>
+    // Password visibility toggle (purely presentational, no backend impact)
+    const toggleBtn = document.getElementById("togglePassword");
+    const passwordInput = document.getElementById("password");
 
-<form action="/login" method="post">
+    toggleBtn.addEventListener("click", () => {
+        const isHidden = passwordInput.type === "password";
+        passwordInput.type = isHidden ? "text" : "password";
+        toggleBtn.textContent = isHidden ? "🙈" : "👁";
+    });
 
-<input
-type="text"
-name="username"
-placeholder="Username"
-required>
+    // Loading state on submit - form still submits normally to /login
+    const loginForm = document.getElementById("loginForm");
+    const submitBtn = document.getElementById("loginSubmitBtn");
+    const btnText = document.getElementById("loginBtnText");
 
-<br><br>
-
-<input
-type="password"
-name="password"
-placeholder="Password"
-required>
-
-<br><br>
-
-<button type="submit">
-
-Login
-
-</button>
-
-</form>
-
-{% if error %}
-
-<p style="color:red">
-
-{{error}}
-
-</p>
-
-{% endif %}
-
-</div>
+    loginForm.addEventListener("submit", () => {
+        submitBtn.disabled = true;
+        btnText.textContent = "Signing in...";
+    });
+</script>
 
 </body>
 

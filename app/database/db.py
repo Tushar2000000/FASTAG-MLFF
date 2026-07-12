@@ -466,12 +466,12 @@ def get_recent_transactions():
                 SELECT
                     v.plate_number,
                     t.amount,
-                    t.transaction_time
+                    (t.transaction_time AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS ist_time
                 FROM transactions t
                 JOIN vehicles v
                 ON t.vehicle_id = v.vehicle_id
                 ORDER BY t.transaction_time DESC
-                LIMIT 5
+                LIMIT 5000
             """)
         )
 
@@ -482,7 +482,14 @@ def get_recent_transactions():
             transactions.append({
                 "plate_number": row[0],
                 "amount": float(row[1]),
-                "time": str(row[2])
+                # transaction_time is stored as a naive TIMESTAMP written by
+                # Postgres' CURRENT_TIMESTAMP, which is UTC wall-clock time
+                # (the standard default for a Docker Postgres instance with
+                # no TZ override). "AT TIME ZONE 'UTC' AT TIME ZONE
+                # 'Asia/Kolkata'" is the single, correct conversion from
+                # that naive-UTC value to IST wall-clock time -- do not add
+                # a second offset anywhere else in the stack.
+                "time": row[2].strftime("%d %b %Y, %I:%M %p") if row[2] else str(row[2])
             })
 
         return transactions
@@ -493,14 +500,14 @@ def get_recent_violations():
         result = connection.execute(
             text("""
                 SELECT
-                    v.plate_number,
+                    COALESCE(v.plate_number, vl.plate_number) AS plate_number,
                     vl.reason,
-                    vl.created_at
+                    (vl.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS ist_time
                 FROM violations vl
-                JOIN vehicles v
+                LEFT JOIN vehicles v
                 ON vl.vehicle_id = v.vehicle_id
                 ORDER BY vl.created_at DESC
-                LIMIT 5
+                LIMIT 5000
             """)
         )
 
@@ -511,7 +518,7 @@ def get_recent_violations():
             violations.append({
                 "plate_number": row[0],
                 "reason": row[1],
-                "time": str(row[2])
+                "time": row[2].strftime("%d %b %Y, %I:%M %p") if row[2] else str(row[2])
             })
 
         return violations
@@ -523,10 +530,10 @@ def get_daily_revenue():
         result = connection.execute(
             text("""
                 SELECT
-                    DATE(transaction_time) AS day,
+                    DATE(transaction_time AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS day,
                     SUM(amount) AS revenue
                 FROM transactions
-                GROUP BY DATE(transaction_time)
+                GROUP BY DATE(transaction_time AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')
                 ORDER BY day
             """)
         )
@@ -536,7 +543,7 @@ def get_daily_revenue():
 
         for row in result:
 
-            labels.append(str(row[0]))
+            labels.append(row[0].strftime("%d %b %Y"))
             values.append(float(row[1]))
 
         return {
@@ -595,8 +602,18 @@ def initialize_database():
             vehicle_id INT REFERENCES vehicles(vehicle_id),
             reason TEXT,
             status VARCHAR(20) DEFAULT 'PENDING',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            plate_number VARCHAR(20)
         );
+        """))
+
+        # Additive, non-destructive migration for already-existing
+        # databases that were created before the plate_number column
+        # existed. Nullable, so existing rows are untouched. This lets a
+        # violation be recorded even when there is no matching vehicles
+        # row to attach vehicle_id to (a genuinely unregistered plate).
+        connection.execute(text("""
+        ALTER TABLE violations ADD COLUMN IF NOT EXISTS plate_number VARCHAR(20);
         """))
 
         # ---------------- SCAN HISTORY ----------------
@@ -664,7 +681,7 @@ def seed_database():
             (plate_number, owner_name, vehicle_type, brand, model, color,phone_number)
             VALUES
             ('DL3CAB1234','Tushar','SUV','Toyota','Fortuner','White','8076692154'),
-            ('HR26AB1234','Rahul','Car','Hyundai','Creta','White','8076692154'),
+            ('HR26AB1234','Rahul','Car','Ford','EcoSport','White','8076692154'),
             ('DL8CAF4321','Aman','Car','Honda','City','Silver','8076692154'),
             ('HR51S6666','Tushar Mendiratta','Car','Mahindra','Scorpio-N','Black','8076692154'),
             ('HR51J7777','Shekhar','Car','Hyundai','Creta','Black','8076692154'),
@@ -681,6 +698,9 @@ def seed_database():
         v1 = ids[0][0]
         v2 = ids[1][0]
         v3 = ids[2][0]
+        v4 = ids[3][0]
+        v5 = ids[4][0]
+        v6 = ids[5][0]
 
         # Insert FASTags
         connection.execute(
@@ -690,35 +710,15 @@ def seed_database():
             VALUES
             (:v1,'FT0001',500,'ACTIVE'),
             (:v2,'FT0002',150,'ACTIVE'),
-            (:v3,'FT0003',50,'ACTIVE');
+            (:v3,'FT0003',50,'ACTIVE'),
+            (:v4,'FT0004',200,'ACTIVE'),
+            (:v5,'FT0005',100,'ACTIVE'),
+            (:v6,'FT0006',300,'ACTIVE')
             """),
-            {"v1": v1, "v2": v2, "v3": v3},
+            {"v1": v1, "v2": v2, "v3": v3, "v4": v4, "v5": v5, "v6": v6},
         )
 
-        # Insert Transactions
-        connection.execute(
-            text("""
-            INSERT INTO transactions
-            (vehicle_id, amount)
-            VALUES
-            (:v1,120),
-            (:v1,80),
-            (:v2,150),
-            (:v3,60);
-            """),
-            {"v1": v1, "v2": v2, "v3": v3},
-        )
 
-        # Insert Violations
-        connection.execute(
-            text("""
-            INSERT INTO violations
-            (vehicle_id, reason)
-            VALUES
-            (:v3,'Insufficient Balance');
-            """),
-            {"v3": v3},
-        )
 
         print("Sample Data Inserted Successfully")
         
@@ -765,7 +765,47 @@ def create_violation(plate_number, reason):
         )
 
         connection.commit()
-        
+
+
+def create_unregistered_violation(plate_number, reason):
+    """
+    Persists a violation for a plate that has NO matching row in
+    vehicles (a genuinely unregistered vehicle). create_violation()
+    above requires an existing vehicle_id and is left untouched for its
+    existing callers (e.g. the insufficient-balance violation path in
+    deduct_toll()) -- it would silently no-op for an unregistered plate
+    since there is no vehicle_id to attach to. This function instead
+    stores vehicle_id as NULL and writes the raw OCR'd plate text into
+    the additive `plate_number` column, so get_recent_violations() can
+    still surface it via COALESCE(v.plate_number, vl.plate_number).
+    """
+
+    with engine.connect() as connection:
+
+        connection.execute(
+            text("""
+                INSERT INTO violations
+                (
+                    vehicle_id,
+                    reason,
+                    plate_number
+                )
+                VALUES
+                (
+                    NULL,
+                    :reason,
+                    :plate_number
+                )
+            """),
+            {
+                "reason": reason,
+                "plate_number": plate_number
+            }
+        )
+
+        connection.commit()
+
+
 def search_vehicle(plate_number):
 
     with engine.connect() as connection:

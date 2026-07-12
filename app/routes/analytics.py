@@ -47,25 +47,3 @@ def recent_violations():
 def revenue_chart():
 
     return get_daily_revenue()
-def revenue_chart():
-
-    return {
-        "labels": [
-            "Mon",
-            "Tue",
-            "Wed",
-            "Thu",
-            "Fri",
-            "Sat",
-            "Sun"
-        ],
-        "values": [
-            450,
-            520,
-            610,
-            700,
-            850,
-            920,
-            1100
-        ]
-    }

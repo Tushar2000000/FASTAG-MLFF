@@ -1,282 +1,390 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-
-    <title>FASTAG Admin Panel</title>
-
-    <link rel="stylesheet" href="/static/style.css">
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FASTAG MLFF | Admin Panel</title>
+<link rel="stylesheet" href="/static/style.css">
 </head>
 
 <body>
 
-<div class="navbar">
+<button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation">☰</button>
 
-    <h1 style="display:inline;">
-        🛠 FASTAG MLFF Admin Panel
-    </h1>
+<div class="app-shell">
 
-    <a
-        href="/logout"
-        style="
-            float:right;
-            color:white;
-            text-decoration:none;
-            margin-right:30px;
-            margin-top:8px;
-            font-size:18px;
-        ">
-        🚪 Logout
-    </a>
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-mark">🛠️</div>
+            <div class="brand-text">
+                <div class="title">FASTAG MLFF</div>
+                <div class="subtitle">Admin Panel</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-section-label">Administration</div>
+
+            <button class="nav-item active" data-target="sec-overview">
+                <span class="nav-icon">🏠</span> Command Center
+            </button>
+
+            <button class="nav-item" data-target="sec-vehicles">
+                <span class="nav-icon">🚗</span> Vehicle Management
+            </button>
+
+            <button class="nav-item" data-target="sec-transactions">
+                <span class="nav-icon">💳</span> Transactions
+            </button>
+
+            <button class="nav-item" data-target="sec-violations">
+                <span class="nav-icon">🚨</span> Violations
+            </button>
+
+            <div class="nav-section-label">Navigation</div>
+
+            <a class="nav-item" href="/dashboard" style="text-decoration:none;">
+                <span class="nav-icon">📊</span> User Dashboard
+            </a>
+
+            <a class="nav-item" href="/how-it-works" style="text-decoration:none;">
+                <span class="nav-icon">🧠</span> How It Works
+            </a>
+
+            <a class="nav-item" href="/e-notice" style="text-decoration:none;">
+                <span class="nav-icon">📄</span> E-Notice Generator
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-chip"><span class="status-dot"></span> System Online</div>
+            
+            <a href="/logout" class="sidebar-logout">🚪 Logout</a>
+        </div>
+
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-col">
+
+        <div class="topbar">
+            <div>
+                <div class="topbar-title" id="pageTitle">Command Center</div>
+                <div class="topbar-sub">FASTAG MLFF · Administration</div>
+            </div>
+            <div class="topbar-right">
+                <span class="pill">🛠 Admin Session</span>
+            </div>
+        </div>
+
+        <div class="content">
+
+            <!-- OVERVIEW -->
+            <section class="page-section active" id="sec-overview">
+
+                <div class="section-head">
+                    <div>
+                        <h2>System Overview</h2>
+                        <p class="desc">Live totals from the FASTAG MLFF operations database.</p>
+                    </div>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="card kpi-card i-vehicles">
+                        <div class="kpi-icon">🚗</div>
+                        <div class="kpi-label">Vehicles</div>
+                        <h1 class="kpi-value" id="vehicleCount">Loading...</h1>
+                    </div>
+
+                    <div class="card kpi-card i-revenue">
+                        <div class="kpi-icon">💰</div>
+                        <div class="kpi-label">Revenue</div>
+                        <h1 class="kpi-value" id="revenue">Loading...</h1>
+                    </div>
+
+                    <div class="card kpi-card i-transactions">
+                        <div class="kpi-icon">💳</div>
+                        <div class="kpi-label">Transactions</div>
+                        <h1 class="kpi-value" id="transactions">Loading...</h1>
+                    </div>
+
+                    <div class="card kpi-card i-violations">
+                        <div class="kpi-icon">🚨</div>
+                        <div class="kpi-label">Violations</div>
+                        <h1 class="kpi-value" id="violations">Loading...</h1>
+                    </div>
+                </div>
+
+                <div class="two-col">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>🔍 Search Vehicle</h3>
+                                <div class="desc">Look up any registered plate</div>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <div class="field">
+                                <label class="field-label" for="searchPlate">Plate Number</label>
+                                <input type="text" id="searchPlate" placeholder="Enter Plate Number">
+                            </div>
+                            <button class="btn btn-primary" onclick="searchVehicle()">Search</button>
+                            <pre id="searchResult" style="margin-top:14px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12.5px;overflow-x:auto;"></pre>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>💳 Recharge FASTag</h3>
+                                <div class="desc">Top up a vehicle's FASTag balance</div>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <div class="field">
+                                <label class="field-label" for="rechargePlate">Plate Number</label>
+                                <input type="text" id="rechargePlate" placeholder="Plate Number">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="rechargeAmount">Recharge Amount</label>
+                                <input type="number" id="rechargeAmount" placeholder="Recharge Amount">
+                            </div>
+                            <button class="btn btn-accent" onclick="rechargeFastag()">Recharge</button>
+                            <pre id="rechargeResult" style="margin-top:14px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12.5px;overflow-x:auto;"></pre>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- VEHICLE MANAGEMENT -->
+            <section class="page-section" id="sec-vehicles">
+
+                <div class="section-head">
+                    <div>
+                        <h2>Manage Vehicles Enrolled in the FASTag Program</h2>
+                        
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>➕ Register New Vehicle</h3>
+                            <div class="desc">Add a vehicle and issue its FASTag record</div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+
+                        <div class="field-grid">
+                            <div class="field">
+                                <label class="field-label" for="ownerName">Owner Name</label>
+                                <input type="text" id="ownerName" placeholder="Owner Name">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="plateNumber">Plate Number</label>
+                                <input type="text" id="plateNumber" placeholder="Plate Number">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="vehicleType">Vehicle Type</label>
+                                <input type="text" id="vehicleType" placeholder="Vehicle Type">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="brand">Brand</label>
+                                <input type="text" id="brand" placeholder="Brand">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="model">Model</label>
+                                <input type="text" id="model" placeholder="Model">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="color">Color</label>
+                                <input type="text" id="color" placeholder="Color">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="phoneNumber">Phone Number</label>
+                                <input type="text" id="phoneNumber" placeholder="Phone Number">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="initialBalance">Initial Balance</label>
+                                <input type="number" id="initialBalance" placeholder="Initial Balance" value="500">
+                            </div>
+                        </div>
+
+                        <button class="btn btn-accent" onclick="registerVehicle()">➕ Register Vehicle</button>
+
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>🚗 Vehicle List</h3>
+                            <div class="desc">All vehicles currently enrolled</div>
+                        </div>
+                    </div>
+                    <div class="panel-body no-pad">
+                        <div class="table-wrap">
+                            <table class="data-table" id="vehicleTable">
+                                <thead>
+                                    <tr>
+                                        <th>Plate</th>
+                                        <th>Owner</th>
+                                        <th>Vehicle</th>
+                                        <th>FASTag</th>
+                                        <th>Balance</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- TRANSACTIONS -->
+            <section class="page-section" id="sec-transactions">
+
+                <div class="section-head">
+                    <div>
+
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-body no-pad">
+                        <div class="table-wrap">
+                            <table class="data-table" id="transactionTable">
+                                <thead>
+                                    <tr>
+                                        <th>Plate</th>
+                                        <th>Amount</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- VIOLATIONS -->
+            <section class="page-section" id="sec-violations">
+
+                <div class="section-head">
+                    
+                </div>
+
+                <div class="panel">
+                    <div class="panel-body no-pad">
+                        <div class="table-wrap">
+                            <table class="data-table" id="violationTable">
+                                <thead>
+                                    <tr>
+                                        <th>Plate</th>
+                                        <th>Reason</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+        </div>
+
+    </div>
 
 </div>
 
-<!-- Dashboard Cards -->
-
-<div class="dashboard">
-
-    <div class="card">
-        <h2>🚗 Vehicles</h2>
-        <h1 id="vehicleCount">Loading...</h1>
-    </div>
-
-    <div class="card">
-        <h2>💰 Revenue</h2>
-        <h1 id="revenue">Loading...</h1>
-    </div>
-
-    <div class="card">
-        <h2>💳 Transactions</h2>
-        <h1 id="transactions">Loading...</h1>
-    </div>
-
-    <div class="card">
-        <h2>🚨 Violations</h2>
-        <h1 id="violations">Loading...</h1>
-    </div>
-
-</div>
-
-<hr>
-
-<!-- Search -->
-
-<h2>🔍 Search Vehicle</h2>
-
-<input
-type="text"
-id="searchPlate"
-placeholder="Enter Plate Number">
-
-<button onclick="searchVehicle()">
-Search
-</button>
-
-<pre id="searchResult"></pre>
-
-<hr>
-
-<!-- Recharge -->
-
-<h2>💳 Recharge FASTag</h2>
-
-<input
-type="text"
-id="rechargePlate"
-placeholder="Plate Number">
-
-<input
-type="number"
-id="rechargeAmount"
-placeholder="Recharge Amount">
-
-<button onclick="rechargeFastag()">
-Recharge
-</button>
-
-<pre id="rechargeResult"></pre>
-
-<hr>
-
-<!-- Vehicles -->
-<hr>
-
-<h2>🚗 Register New Vehicle</h2>
-
-<div class="form-container">
-
-<input type="text" id="ownerName" placeholder="Owner Name">
-
-<input type="text" id="plateNumber" placeholder="Plate Number">
-
-<input type="text" id="vehicleType" placeholder="Vehicle Type">
-
-<input type="text" id="brand" placeholder="Brand">
-
-<input type="text" id="model" placeholder="Model">
-
-<input type="text" id="color" placeholder="Color">
-
-<input type="text" id="phoneNumber" placeholder="Phone Number">
-
-<input type="number" id="initialBalance" placeholder="Initial Balance" value="500">
-
-<br><br>
-
-<button onclick="registerVehicle()">
-
-➕ Register Vehicle
-
-</button>
-
-</div>
-
-<hr>
-<h2>🚗 Vehicle List</h2>
-
-<table id="vehicleTable">
-
-<thead>
-
-<tr>
-
-<th>Plate</th>
-<th>Owner</th>
-<th>Vehicle</th>
-<th>FASTag</th>
-<th>Balance</th>
-<th>Action</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-</tbody>
-
-</table>
-
-<!-- Transactions -->
-
-<h2>💳 Recent Transactions</h2>
-
-<table id="transactionTable">
-
-<thead>
-
-<tr>
-
-<th>Plate</th>
-<th>Amount</th>
-<th>Time</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-</tbody>
-
-</table>
-
-<!-- Violations -->
-
-<h2>🚨 Recent Violations</h2>
-
-<table id="violationTable">
-
-<thead>
-
-<tr>
-
-<th>Plate</th>
-<th>Reason</th>
-<th>Time</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-</tbody>
-
-</table>
+<div class="toast-container" id="toastContainer"></div>
 
 <script>
+/* NAVIGATION */
+const navItems = document.querySelectorAll(".nav-item");
+const sections = document.querySelectorAll(".page-section");
+const pageTitle = document.getElementById("pageTitle");
+
+function showSection(target){
+    sections.forEach(s => s.classList.toggle("active", s.id === target));
+    navItems.forEach(n => n.classList.toggle("active", n.dataset.target === target));
+    const activeNav = document.querySelector(`.nav-item[data-target="${target}"]`);
+    if(activeNav){ pageTitle.textContent = activeNav.textContent.trim(); }
+    document.getElementById("sidebar").classList.remove("open");
+}
+
+navItems.forEach(item => {
+    item.addEventListener("click", () => showSection(item.dataset.target));
+});
+
+document.getElementById("sidebarToggle").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.toggle("open");
+});
+
+/* TOASTS */
+function showToast(message, type){
+    const container = document.getElementById("toastContainer");
+    const toast = document.createElement("div");
+    toast.className = "toast " + (type || "");
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 4200);
+}
 
 async function loadDashboard(){
 
-    const response =
-    await fetch("/analytics/dashboard");
+    const response = await fetch("/analytics/dashboard");
+    const data = await response.json();
 
-    const data =
-    await response.json();
-
-    document.getElementById("vehicleCount").innerHTML =
-    data.total_vehicles;
-
-    document.getElementById("revenue").innerHTML =
-    "₹ " + data.total_revenue;
-
-    document.getElementById("transactions").innerHTML =
-    data.total_transactions;
-
-    document.getElementById("violations").innerHTML =
-    data.total_violations;
+    document.getElementById("vehicleCount").innerHTML = data.total_vehicles;
+    document.getElementById("revenue").innerHTML = "₹ " + data.total_revenue;
+    document.getElementById("transactions").innerHTML = data.total_transactions;
+    document.getElementById("violations").innerHTML = data.total_violations;
 
 }
 
 async function loadVehicles(){
 
-    const response =
-    await fetch("/vehicles");
+    const response = await fetch("/vehicles");
+    const data = await response.json();
 
-    const data =
-    await response.json();
+    let body = document.querySelector("#vehicleTable tbody");
 
-    let body =
-    document.querySelector("#vehicleTable tbody");
+    if(!data || data.length === 0){
+        body.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">🚗</div><div class="title">No vehicles registered</div><div class="sub">Use the form above to register the first vehicle.</div></div></td></tr>`;
+        return;
+    }
 
-    body.innerHTML="";
+    body.innerHTML = "";
 
-    data.forEach(v=>{
+    data.forEach(v => {
 
-        body.innerHTML+=`
-
+        body.innerHTML += `
         <tr>
-
-        <td>${v.plate_number}</td>
-
-        <td>${v.owner_name}</td>
-
-        <td>${v.brand} ${v.model}</td>
-
-        <td>${v.fastag_number}</td>
-
-        <td>₹${v.balance}</td>
-
-        <td>
-
-        <td>
-
-        <button onclick="editVehicle('${v.plate_number}')">
-        ✏ Edit
-        </button>
-
-       <button onclick="deleteVehicle('${v.plate_number}')">
-        🗑 Delete
-        </button>
-
-        </td>
-
-        </td>
-
+            <td class="plate-mono">${v.plate_number}</td>
+            <td>${v.owner_name}</td>
+            <td>${v.brand} ${v.model}</td>
+            <td>${v.fastag_number}</td>
+            <td>₹${v.balance}</td>
+            <td>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn btn-outline btn-sm" onclick="editVehicle('${v.plate_number}')">✏ Edit</button>
+                    <button class="btn btn-danger-ghost btn-sm" onclick="deleteVehicle('${v.plate_number}')">🗑 Delete</button>
+                </div>
+            </td>
         </tr>
-
         `;
 
     });
@@ -285,31 +393,26 @@ async function loadVehicles(){
 
 async function loadTransactions(){
 
-    const response =
-    await fetch("/analytics/recent-transactions");
+    const response = await fetch("/analytics/recent-transactions");
+    const data = await response.json();
 
-    const data =
-    await response.json();
+    let body = document.querySelector("#transactionTable tbody");
 
-    let body =
-    document.querySelector("#transactionTable tbody");
+    if(!data || data.length === 0){
+        body.innerHTML = `<tr><td colspan="3"><div class="empty-state"><div class="icon">💳</div><div class="title">No transactions yet</div><div class="sub">Successful toll deductions will appear here.</div></div></td></tr>`;
+        return;
+    }
 
-    body.innerHTML="";
+    body.innerHTML = "";
 
-    data.forEach(item=>{
+    data.forEach(item => {
 
-        body.innerHTML+=`
-
+        body.innerHTML += `
         <tr>
-
-        <td>${item.plate_number}</td>
-
-        <td>₹${item.amount}</td>
-
-        <td>${item.time}</td>
-
+            <td class="plate-mono">${item.plate_number}</td>
+            <td>₹${item.amount}</td>
+            <td>${item.time}</td>
         </tr>
-
         `;
 
     });
@@ -318,31 +421,26 @@ async function loadTransactions(){
 
 async function loadViolations(){
 
-    const response =
-    await fetch("/analytics/recent-violations");
+    const response = await fetch("/analytics/recent-violations");
+    const data = await response.json();
 
-    const data =
-    await response.json();
+    let body = document.querySelector("#violationTable tbody");
 
-    let body =
-    document.querySelector("#violationTable tbody");
+    if(!data || data.length === 0){
+        body.innerHTML = `<tr><td colspan="3"><div class="empty-state"><div class="icon">🚨</div><div class="title">No violations recorded</div><div class="sub">Unmatched plate events will appear here.</div></div></td></tr>`;
+        return;
+    }
 
-    body.innerHTML="";
+    body.innerHTML = "";
 
-    data.forEach(item=>{
+    data.forEach(item => {
 
-        body.innerHTML+=`
-
+        body.innerHTML += `
         <tr>
-
-        <td>${item.plate_number}</td>
-
-        <td>${item.reason}</td>
-
-        <td>${item.time}</td>
-
+            <td class="plate-mono">${item.plate_number}</td>
+            <td><span class="badge badge-danger">${item.reason}</span></td>
+            <td>${item.time}</td>
         </tr>
-
         `;
 
     });
@@ -351,50 +449,48 @@ async function loadViolations(){
 
 async function searchVehicle(){
 
-    const plate =
-    document.getElementById("searchPlate").value;
+    const plate = document.getElementById("searchPlate").value;
 
-    const response =
-    await fetch("/search/"+plate);
+    if(!plate){
+        showToast("Enter a plate number to search", "error");
+        return;
+    }
 
-    const data =
-    await response.json();
+    const response = await fetch("/search/" + plate);
+    const data = await response.json();
 
-    document.getElementById("searchResult").textContent =
-    JSON.stringify(data,null,4);
+    document.getElementById("searchResult").textContent = JSON.stringify(data, null, 4);
 
 }
 
 async function rechargeFastag(){
 
-    const response =
-    await fetch("/recharge",{
+    const plate = document.getElementById("rechargePlate").value;
+    const amount = Number(document.getElementById("rechargeAmount").value);
 
-        method:"POST",
+    if(!plate || !amount){
+        showToast("Enter plate number and recharge amount", "error");
+        return;
+    }
 
-        headers:{
-            "Content-Type":"application/json"
-        },
+    const response = await fetch("/recharge", {
 
-        body:JSON.stringify({
+        method: "POST",
 
-            plate_number:
-            document.getElementById("rechargePlate").value,
+        headers: { "Content-Type": "application/json" },
 
-            amount:
-            Number(
-                document.getElementById("rechargeAmount").value
-            )
-
+        body: JSON.stringify({
+            plate_number: plate,
+            amount: amount
         })
 
     });
 
-    const data =
-    await response.json();
+    const data = await response.json();
 
-    document.getElementById("rechargeResult").textContent =
-    JSON.stringify(data,null,4);
+    document.getElementById("rechargeResult").textContent = JSON.stringify(data, null, 4);
+
+    showToast("Recharge request processed", "success");
 
     loadDashboard();
     loadVehicles();
@@ -406,114 +502,78 @@ loadDashboard();
 loadVehicles();
 loadTransactions();
 loadViolations();
+
 async function deleteVehicle(plate){
 
     if(!confirm("Delete Vehicle ?"))
         return;
 
-    const response =
-    await fetch("/vehicle/"+plate,{
-
-        method:"DELETE"
-
+    const response = await fetch("/vehicle/" + plate, {
+        method: "DELETE"
     });
 
-    const data =
-    await response.json();
+    const data = await response.json();
 
-    alert(data.message);
+    showToast(data.message || "Vehicle deleted", "success");
 
     loadVehicles();
-
     loadDashboard();
     loadTransactions();
     loadViolations();
 
 }
+
 async function editVehicle(plate){
 
-    const owner =
-    prompt("Owner Name");
+    const owner = prompt("Owner Name");
+    const type = prompt("Vehicle Type");
+    const brand = prompt("Brand");
+    const model = prompt("Model");
+    const color = prompt("Color");
 
-    const type =
-    prompt("Vehicle Type");
+    const response = await fetch("/vehicle", {
 
-    const brand =
-    prompt("Brand");
+        method: "PUT",
 
-    const model =
-    prompt("Model");
+        headers: { "Content-Type": "application/json" },
 
-    const color =
-    prompt("Color");
-
-    const response =
-    await fetch("/vehicle",{
-
-        method:"PUT",
-
-        headers:{
-            "Content-Type":"application/json"
-        },
-
-        body:JSON.stringify({
-
-            plate_number:plate,
-            owner_name:owner,
-            vehicle_type:type,
-            brand:brand,
-            model:model,
-            color:color
-
+        body: JSON.stringify({
+            plate_number: plate,
+            owner_name: owner,
+            vehicle_type: type,
+            brand: brand,
+            model: model,
+            color: color
         })
 
     });
 
-    const data =
-    await response.json();
+    const data = await response.json();
 
-    alert(data.message);
+    showToast(data.message || "Vehicle updated", "success");
 
     loadVehicles();
 
 }
+
 async function registerVehicle(){
 
-    const response = await fetch("/vehicle",{
+    const response = await fetch("/vehicle", {
 
-        method:"POST",
+        method: "POST",
 
-        headers:{
-            "Content-Type":"application/json"
-        },
+        headers: { "Content-Type": "application/json" },
 
-        body:JSON.stringify({
+        body: JSON.stringify({
 
-            owner_name:
-            document.getElementById("ownerName").value,
-
-            plate_number:
-            document.getElementById("plateNumber").value,
-
-            vehicle_type:
-            document.getElementById("vehicleType").value,
-
-            brand:
-            document.getElementById("brand").value,
-
-            model:
-            document.getElementById("model").value,
-
-            color:
-            document.getElementById("color").value,
-
-            phone_number:
-            document.getElementById("phoneNumber").value,
-
-            balance:
-            Number(
-                document.getElementById("initialBalance").value
-            )
+            owner_name: document.getElementById("ownerName").value,
+            plate_number: document.getElementById("plateNumber").value,
+            vehicle_type: document.getElementById("vehicleType").value,
+            brand: document.getElementById("brand").value,
+            model: document.getElementById("model").value,
+            color: document.getElementById("color").value,
+            phone_number: document.getElementById("phoneNumber").value,
+            balance: Number(document.getElementById("initialBalance").value)
 
         })
 
@@ -521,10 +581,9 @@ async function registerVehicle(){
 
     const data = await response.json();
 
-    alert(data.message);
+    showToast(data.message || "Vehicle registered", "success");
 
     loadVehicles();
-
     loadDashboard();
 
 }
