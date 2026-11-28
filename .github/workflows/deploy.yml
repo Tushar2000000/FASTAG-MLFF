@@ -125,28 +125,31 @@ jobs:
           [ -n "$keys" ] || { echo "::error::No SSH response from EC2 over Tailscale. Check the server is online in the Tailscale admin console and the ACL allows tag:ci -> tag:fastag-server:22"; exit 1; }
           printf '%s\n' "$keys" >> ~/.ssh/known_hosts
 
-      - name: Test SSH connection (read-only)
+      # Read-only: same preconditions the deploy uses (db running, checkout
+      # clean, enough disk). Does not restart or modify any container.
+      - name: Preflight checks on EC2 (read-only)
         env:
           DEPLOY_HOST: ${{ secrets.EC2_TAILSCALE_IP }}
           EC2_USERNAME: ${{ secrets.EC2_USERNAME || 'ubuntu' }}
         run: |
-          ssh -i ~/.ssh/ec2_key -o BatchMode=yes -o ConnectTimeout=20 "$EC2_USERNAME@$DEPLOY_HOST" \
-            'set -e; cd /home/ubuntu/FASTAG-MLFF; echo "host: $(hostname)"; git log --oneline -1;
-             docker compose ps --format "table {{.Service}}\t{{.Image}}\t{{.Status}}";
-             df -h / | tail -1; free -h | sed -n 2p'
+          SSH_OPTS="-i $HOME/.ssh/ec2_key -o BatchMode=yes -o ServerAliveInterval=30 -o ConnectTimeout=20"
+          scp $SSH_OPTS scripts/deploy_ec2.sh "$EC2_USERNAME@$DEPLOY_HOST:/tmp/fastag-deploy.sh"
+          ssh $SSH_OPTS "$EC2_USERNAME@$DEPLOY_HOST" \
+            'CHECK_ONLY=1 bash /tmp/fastag-deploy.sh; rc=$?; rm -f /tmp/fastag-deploy.sh; exit $rc'
 
       - name: Deploy over SSH
         if: env.DO_DEPLOY == 'true'
         env:
           DEPLOY_HOST: ${{ secrets.EC2_TAILSCALE_IP }}
           EC2_USERNAME: ${{ secrets.EC2_USERNAME || 'ubuntu' }}
+          GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           SSH_OPTS="-i $HOME/.ssh/ec2_key -o BatchMode=yes -o ServerAliveInterval=30 -o ConnectTimeout=20"
           scp $SSH_OPTS scripts/deploy_ec2.sh "$EC2_USERNAME@$DEPLOY_HOST:/tmp/fastag-deploy.sh"
           # The token is sent on stdin so it never appears in a command line.
           printf '%s\n' "$GHCR_TOKEN" | ssh $SSH_OPTS "$EC2_USERNAME@$DEPLOY_HOST" \
-            "GHCR_USER=${{ github.actor }} bash /tmp/fastag-deploy.sh; rc=\$?; rm -f /tmp/fastag-deploy.sh; exit \$rc"
+            "GHCR_USER='$GHCR_USER' bash /tmp/fastag-deploy.sh; rc=\$?; rm -f /tmp/fastag-deploy.sh; exit \$rc"
 
       - name: Verify public endpoint
         env:
