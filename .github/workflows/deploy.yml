@@ -5,6 +5,14 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = test the EC2 connection only (read-only, no build, no deploy); deploy = build and deploy"
+        type: choice
+        options:
+          - check
+          - deploy
+        default: check
 
 # Never run two deployments at the same time; queue them instead.
 concurrency:
@@ -17,6 +25,7 @@ env:
 jobs:
   build:
     name: Build and push image
+    if: github.event_name == 'push' || inputs.mode == 'deploy'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,38 +65,87 @@ jobs:
           cache-to: type=inline
 
   deploy:
-    name: Deploy to EC2
+    # EC2 only accepts SSH from a small allow-list, so GitHub runners reach it
+    # privately over Tailscale (ephemeral node tagged tag:ci). Port 22 stays
+    # closed to the internet.
+    name: ${{ (github.event_name == 'push' || inputs.mode == 'deploy') && 'Deploy to EC2' || 'Check EC2 connection' }}
     needs: build
+    if: >-
+      always() &&
+      (needs.build.result == 'success' ||
+       (needs.build.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.mode == 'check'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
       packages: read
+    env:
+      DO_DEPLOY: ${{ github.event_name == 'push' || inputs.mode == 'deploy' }}
 
     steps:
+      - name: Check required secrets
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          EC2_TAILSCALE_IP: ${{ secrets.EC2_TAILSCALE_IP }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          missing=0
+          for n in TS_OAUTH_CLIENT_ID TS_OAUTH_SECRET EC2_TAILSCALE_IP EC2_SSH_KEY EC2_HOST; do
+            if [ -z "${!n}" ]; then echo "::error::Repository secret $n is not set"; missing=1; fi
+          done
+          exit $missing
+
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
       - name: Configure SSH
         env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
+          DEPLOY_HOST: ${{ secrets.EC2_TAILSCALE_IP }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2_key
           chmod 600 ~/.ssh/ec2_key
-          ssh-keyscan -T 15 -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh-keygen -y -f ~/.ssh/ec2_key > /dev/null \
+            || { echo "::error::EC2_SSH_KEY is not a valid private key (paste the whole .pem incl. BEGIN/END lines)"; exit 1; }
+          for i in 1 2 3 4 5 6; do
+            sudo tailscale ping -c 1 --timeout 10s "$DEPLOY_HOST" > /dev/null 2>&1 && break
+            echo "Waiting for EC2 to be reachable over Tailscale ($i/6)"; sleep 5
+          done
+          keys=$(ssh-keyscan -T 15 -t ed25519,ecdsa,rsa "$DEPLOY_HOST" 2>/dev/null || true)
+          [ -n "$keys" ] || { echo "::error::No SSH response from EC2 over Tailscale. Check the server is online in the Tailscale admin console and the ACL allows tag:ci -> tag:fastag-server:22"; exit 1; }
+          printf '%s\n' "$keys" >> ~/.ssh/known_hosts
+
+      - name: Test SSH connection (read-only)
+        env:
+          DEPLOY_HOST: ${{ secrets.EC2_TAILSCALE_IP }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME || 'ubuntu' }}
+        run: |
+          ssh -i ~/.ssh/ec2_key -o BatchMode=yes -o ConnectTimeout=20 "$EC2_USERNAME@$DEPLOY_HOST" \
+            'set -e; cd /home/ubuntu/FASTAG-MLFF; echo "host: $(hostname)"; git log --oneline -1;
+             docker compose ps --format "table {{.Service}}\t{{.Image}}\t{{.Status}}";
+             df -h / | tail -1; free -h | sed -n 2p'
 
       - name: Deploy over SSH
+        if: env.DO_DEPLOY == 'true'
         env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          DEPLOY_HOST: ${{ secrets.EC2_TAILSCALE_IP }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME || 'ubuntu' }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          SSH_OPTS="-i $HOME/.ssh/ec2_key -o ServerAliveInterval=30 -o ConnectTimeout=20"
-          scp $SSH_OPTS scripts/deploy_ec2.sh "$EC2_USERNAME@$EC2_HOST:/tmp/fastag-deploy.sh"
+          SSH_OPTS="-i $HOME/.ssh/ec2_key -o BatchMode=yes -o ServerAliveInterval=30 -o ConnectTimeout=20"
+          scp $SSH_OPTS scripts/deploy_ec2.sh "$EC2_USERNAME@$DEPLOY_HOST:/tmp/fastag-deploy.sh"
           # The token is sent on stdin so it never appears in a command line.
-          printf '%s\n' "$GHCR_TOKEN" | ssh $SSH_OPTS "$EC2_USERNAME@$EC2_HOST" \
+          printf '%s\n' "$GHCR_TOKEN" | ssh $SSH_OPTS "$EC2_USERNAME@$DEPLOY_HOST" \
             "GHCR_USER=${{ github.actor }} bash /tmp/fastag-deploy.sh; rc=\$?; rm -f /tmp/fastag-deploy.sh; exit \$rc"
 
       - name: Verify public endpoint
@@ -103,11 +161,15 @@ jobs:
         if: always()
         run: rm -f ~/.ssh/ec2_key
 
-      - name: Deployment summary
+      - name: Summary
         if: always()
         run: |
           {
-            echo "### Deployment ${{ job.status == 'success' && 'succeeded ✅' || 'FAILED ❌' }}"
-            echo "- Commit: \`${{ github.sha }}\`"
-            echo "- Image: \`${{ env.IMAGE }}:sha-${{ github.sha }}\`"
+            if [ "$DO_DEPLOY" = "true" ]; then
+              echo "### Deployment ${{ job.status == 'success' && 'succeeded ✅' || 'FAILED ❌' }}"
+              echo "- Commit: \`${{ github.sha }}\`"
+              echo "- Image: \`${{ env.IMAGE }}:sha-${{ github.sha }}\`"
+            else
+              echo "### Connection check ${{ job.status == 'success' && 'passed ✅ (nothing was deployed)' || 'FAILED ❌' }}"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
