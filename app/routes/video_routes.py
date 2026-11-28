@@ -1,23 +1,35 @@
-from fastapi import APIRouter, UploadFile, File
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from starlette.concurrency import run_in_threadpool
 import os
 import shutil
+import uuid
+import threading
 
 from app.services.video_service import process_video
 
 router = APIRouter()
-
+VIDEO_LOCK = threading.Lock()
 
 @router.post("/scan-video")
 async def scan_video(file: UploadFile = File(...)):
 
-    os.makedirs("videos", exist_ok=True)
+    if not VIDEO_LOCK.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="Another video is processing. Please wait.")
 
-    video_path = f"videos/{file.filename}"
+    video_path = None
 
-    with open(video_path, "wb") as buffer:
+    try:
+        os.makedirs("videos", exist_ok=True)
+        video_path = f"videos/{uuid.uuid4()}.mp4"
 
-        shutil.copyfileobj(file.file, buffer)
+        with open(video_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
 
-    result = process_video(video_path)
+        result = await run_in_threadpool(process_video, video_path)
+        return result
 
-    return result
+    finally:
+        if video_path and os.path.exists(video_path):
+            os.remove(video_path)
+        VIDEO_LOCK.release()
+        await file.close()
