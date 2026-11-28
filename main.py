@@ -1,5 +1,8 @@
+# Must be imported first: points temp files for uploads at host storage.
+from app.utils import storage as _storage  # noqa: F401
 from fastapi import FastAPI
 from starlette.middleware.sessions import SessionMiddleware
+from app.utils.upload_limits import UploadSizeLimitMiddleware
 from app.database.db import initialize_database
 from app.routes.analytics import router as analytics_router
 from app.routes.auth import router as auth_router
@@ -12,11 +15,8 @@ from fastapi import Request
 from app.routes.admin import router as admin_router
 from app.routes.anpr import router as anpr_router
 from app.routes.video_routes import router as video_router
-from fastapi import UploadFile, File
-import shutil
 import os
 
-from app.services.video_service import process_video
 app = FastAPI(
     title="FASTAG MLFF System"
 )
@@ -24,6 +24,7 @@ app.add_middleware(
     SessionMiddleware,
     secret_key="FASTAG_SECRET_KEY"
 )
+app.add_middleware(UploadSizeLimitMiddleware)
 initialize_database()
 seed_database()
 templates = Jinja2Templates(directory="templates")

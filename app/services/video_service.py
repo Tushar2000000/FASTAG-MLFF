@@ -1,233 +1,225 @@
 """
-Production video ANPR pipeline for the FASTag MLFF system.
+Video ANPR pipeline (runs inside the single background video worker).
 
-PERFORMANCE PASS (this revision):
-----------------------------------
-The previous version was functionally correct (accurate detection,
-tracking, OCR, voting, matching, toll/violation handling) but slow
-(20+ minutes per video). Profiling the pipeline showed the cost was
-almost entirely OCR volume, not detection:
+Memory/CPU/disk design for a 2 GB, 2 vCPU host:
+  * Frames are decoded one at a time (never the whole video in RAM).
+  * Only ~VIDEO_ANALYSIS_FPS frames per second are analysed. Frames in
+    between are skipped with cap.grab() (no colour conversion / copy).
+  * Near-identical consecutive frames are not re-analysed, and a track's
+    OCR is skipped when its crop has not visibly changed.
+  * Duration / frame limits are enforced while reading, not just up front.
+  * The annotated output video is written at reduced resolution and only
+    for analysed frames, with the most browser-compatible codec available.
+  * Capture/writer are always released; a partial output file is deleted
+    if processing fails or is interrupted.
 
-  - The full 6-way OCR ensemble (2 engines x 3 preprocessing variants,
-    including the expensive fastNlMeansDenoising call) was run on
-    EVERY frame, for EVERY active track, for the entire time that
-    track was on screen -- e.g. a vehicle visible for 150 frames could
-    trigger up to 900 OCR forward passes to confirm one plate that 4-5
-    good reads would have settled.
-
-This revision keeps the full ensemble (anpr_service.ocr_ensemble_read)
-available and just as accurate as before, but changes WHEN and HOW
-OFTEN it runs:
-
-  1. Adaptive/tiered OCR (anpr_service.ocr_read_adaptive) is used for
-     normal frame-by-frame evidence gathering. It short-circuits to a
-     single fast PaddleOCR call in the common case, only escalating to
-     a sharpened variant or EasyOCR if the cheap attempt is
-     inconclusive -- roughly a 6x reduction in OCR calls per sampled
-     frame versus the old always-run-everything approach.
-
-  2. Per-track evidence locking: once a track has enough votes AND a
-     strong agreement ratio, it is marked `evidence_locked` and OCR is
-     skipped entirely for the rest of that track's life (tracking/
-     annotation still continues every frame). Most tracks lock within
-     the first handful of good frames instead of being OCR'd for their
-     entire visible lifetime.
-
-  3. OCR frame striding: even before a track locks, OCR only runs
-     every OCR_FRAME_STRIDE frames instead of literally every frame
-     (bounding-box tracking/annotation still updates every frame, so
-     toll-line-crossing detection and the output video are unaffected).
-
-  4. Rescue fallback: if a track times out or the video ends and that
-     track never accumulated enough quick evidence (e.g. only briefly
-     visible, or always at an awkward angle), the full multi-engine
-     ensemble is used ONCE on the single sharpest crop captured for
-     that track, instead of just giving up. This keeps the fast path
-     fast without sacrificing accuracy on hard cases.
-
-Everything else (tracking via ByteTrack with persist=True, per-request
-tracker reset, the fuzzy-cluster consensus voting, plate matching,
-toll deduction, violation handling, annotated output video, and the
-process_video(video_path) contract) is unchanged from the previous
-working version. No changes to routes, database, dashboard, auth, or
-the image ANPR pipeline.
-
-PERFORMANCE PASS 2 (accuracy-preserving follow-up):
------------------------------------------------------
-Two further, zero-accuracy-risk fixes on top of the above:
-
-  5. is_ready() bug fix: an evidence-locked track (>=EARLY_LOCK_MIN_VOTES
-     votes at a STRICTER >=75% agreement bar) was still failing the plain
-     >=MIN_VOTES_TO_FINALIZE check used at finalize() time, so every
-     locked track was needlessly re-processed through the full,
-     expensive OCR ensemble via the "rescue" path for no accuracy
-     benefit -- it was already confident. is_ready() now recognizes a
-     lock (a stricter bar met with fewer votes) as sufficient, removing
-     one full 6-way OCR pass per locked track. This is a consistency
-     fix, not a lowered bar: locking already requires higher agreement
-     than normal finalize does.
-
-  6. Once a track is evidence_locked, no further OCR runs for it
-     (already true before this pass), and now the per-frame deskew +
-     Laplacian-sharpness "best crop" refresh is also skipped for it --
-     that refresh only fed the OCR decision and the saved evidence
-     image, and the OCR decision is already finished by the time a
-     track locks. The crop captured up to the lock point is, by
-     construction, one that already produced a confident, validated
-     read, so evidence/audit-image quality is unaffected.
-
-  7. ocr_read_adaptive() accepts an optional precomputed sharpness value
-     so it doesn't redundantly recompute a grayscale conversion +
-     Laplacian variance that video_service already computed on the
-     identical crop one line earlier -- same numeric result, one fewer
-     duplicate computation per OCR call.
-
-Frame-by-frame YOLO tracking itself was deliberately NOT throttled,
-batched, or shrunk in this pass: reducing detection frequency or input
-resolution would directly weaken tracking continuity and multi-frame
-evidence quality, which the priority order for this pass explicitly
-rules out.
+Decisions (toll / violation / manual review) go through anpr_policy, and
+every side effect is recorded in the per-video fingerprint ledger BEFORE it
+is executed, so re-processing the same video can never repeat it.
 """
-
 import os
-import uuid
 import threading
+import time
+import uuid
 from collections import deque
 
 import cv2
-from ultralytics import YOLO
+import numpy as np
 from rapidfuzz import fuzz
+from ultralytics import YOLO
 
-from app.services.anpr_service import (
-    ocr_ensemble_read,
-    ocr_read_adaptive,
-    is_valid_indian_plate,
-    match_plate_against,
-    deskew_plate,
-    variance_of_laplacian,
+from app.database.db import deduct_toll, get_all_plate_numbers, get_vehicle_by_plate
+from app.services import anpr_policy
+from app.services.anpr_config import (
+    MIN_HIGH_CONF_PLATE_HEIGHT, VIDEO_ANALYSIS_FPS, VIDEO_ANNOTATED_MAX_WIDTH, VIDEO_MAX_SECONDS,
 )
-from app.database.db import (
-    deduct_toll,
-    get_vehicle_by_plate,
-    add_unknown_vehicle,
-    add_manual_review,
-    get_all_plate_numbers,
-    create_unregistered_violation,
+from app.services.anpr_service import (
+    deskew_plate, is_valid_indian_plate, ocr_ensemble_read, ocr_read_adaptive,
+    variance_of_laplacian,
 )
 from app.services.toll_service import calculate_toll
 from app.utils.logger import logger
-
+from app.utils.storage import PROCESSED_VIDEO_DIR, TMP_DIR, ensure_dirs, remove_quietly
 
 # =====================================================================
 # CONFIG
 # =====================================================================
 MODEL_PATH = "ai_models/best.pt"
-TRACKER_CFG = "bytetrack.yaml"           # ships with ultralytics, no extra file needed
-DETECT_IMGSZ = 640                       # explicit inference size (speed/accuracy balance)
+TRACKER_CFG = "bytetrack.yaml"
+DETECT_IMGSZ = 640
 
-DETECTION_CONF = 0.45                    # YOLO confidence floor
-MIN_PLATE_W, MIN_PLATE_H = 60, 18        # reject crops too small to OCR reliably
-ASPECT_RATIO_RANGE = (1.5, 6.5)          # plausible plate width/height ratio
-CROP_PAD_RATIO = 0.04                    # small pad only - detector output is already tight
+DETECTION_CONF = 0.45
+MIN_PLATE_W, MIN_PLATE_H = 60, 18
+ASPECT_RATIO_RANGE = (1.5, 6.5)
+CROP_PAD_RATIO = 0.04
 
-OCR_MIN_CONF = 55.0                      # per-candidate OCR confidence floor (%)
-MIN_VOTES_TO_FINALIZE = 4                # min validated observations before trusting a track
-MAX_VOTES_HISTORY = 20                   # rolling window per track
-MIN_AGREEMENT_RATIO = 0.55               # winning cluster must hold >= this share of weight
-FUZZY_CLUSTER_THRESHOLD = 82             # rapidfuzz ratio to group near-duplicate reads
+OCR_MIN_CONF = 55.0
+MIN_VOTES_TO_FINALIZE = 4
+MAX_VOTES_HISTORY = 20
+MIN_AGREEMENT_RATIO = 0.55
+FUZZY_CLUSTER_THRESHOLD = 82
+OCR_FRAME_STRIDE = 1                 # in analysed frames (already sampled)
+EARLY_LOCK_MIN_VOTES = 3
+EARLY_LOCK_AGREEMENT = 0.75
 
-# --- performance knobs (new) ---
-OCR_FRAME_STRIDE = 2                     # only OCR every Nth seen-frame per track (post first hit)
-EARLY_LOCK_MIN_VOTES = 3                 # votes needed before we consider locking evidence early
-EARLY_LOCK_AGREEMENT = 0.75              # agreement bar for an early, high-confidence lock
-                                          # (stricter than MIN_AGREEMENT_RATIO used at finalize time)
+# A track's result is HIGH confidence (eligible for automatic toll /
+# violation) only if all of these hold; otherwise it goes to manual review.
+HIGH_CONF_MIN_AGREEMENT = 0.70
+HIGH_CONF_MIN_MEAN_OCR = 0.80        # mean confidence of the winning reads
 
-TRACK_MISSING_TIMEOUT = 20               # frames a track may vanish before we finalize/drop it
-TOLL_LINE_MARGIN = 80                    # px past the line before we consider "crossed"
+TRACK_MISSING_SECONDS = 2.0
+TOLL_LINE_MARGIN = 80
+DUPLICATE_FRAME_DIFF = 1.0           # mean abs diff (0-255) of 64x36 thumbnails
+SIMILAR_CROP_HAMMING = 3             # dHash bits
+MAX_CONSECUTIVE_DECODE_ERRORS = 30
+MAX_RESOLUTION = (3840, 2160)
 
 model = YOLO(MODEL_PATH)
-
-# Serializes access to the single shared tracker-carrying YOLO instance so
-# two concurrent /scan-video requests can never corrupt each other's
-# tracker state (Kalman filters / ID counters live on this same object).
 _PROCESS_LOCK = threading.Lock()
 
 
+class VideoRejected(Exception):
+    def __init__(self, code, message, http_status=400):
+        super().__init__(message)
+        self.code, self.message, self.http_status = code, message, http_status
+
+
+class JobInterrupted(Exception):
+    pass
+
+
+class _NoLedger:
+    """Used when process_video() is called without a job (e.g. tests)."""
+    def is_done(self, key):
+        return False
+
+    def begin(self, key, detail=None):
+        pass
+
+    def complete(self, key, detail=None):
+        pass
+
+
+# =====================================================================
+# probing / codec
+# =====================================================================
+def probe_video(path):
+    """Validate a video before queueing it. Raises VideoRejected."""
+    cap = cv2.VideoCapture(path)
+    try:
+        if not cap.isOpened():
+            raise VideoRejected("INVALID_VIDEO", "The file could not be opened as a video. "
+                                                 "Please upload an MP4, MOV, AVI or MKV video.")
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            raise VideoRejected("INVALID_VIDEO", "The video contains no readable frames (it may be damaged).")
+        fps = cap.get(cv2.CAP_PROP_FPS) or 0
+        fps_estimated = not (1 <= fps <= 240)
+        if fps_estimated:
+            fps = 25.0
+        frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        h, w = frame.shape[:2]
+        if w > MAX_RESOLUTION[0] * 1.05 or h > MAX_RESOLUTION[0] * 1.05 or w * h > MAX_RESOLUTION[0] * MAX_RESOLUTION[1] * 1.05:
+            raise VideoRejected("VIDEO_RESOLUTION_TOO_HIGH",
+                                f"Video resolution {w}x{h} is above the 4K limit. Please export at 4K or lower.")
+        duration = frames / fps if frames > 0 else None
+        if duration is not None and duration > VIDEO_MAX_SECONDS + 1:
+            raise VideoRejected("VIDEO_TOO_LONG",
+                                f"Video is {duration / 60:.1f} minutes long. Maximum is "
+                                f"{VIDEO_MAX_SECONDS / 60:.0f} minutes - please trim it.")
+        return {"fps": round(fps, 3), "fps_estimated": fps_estimated, "frame_count": frames,
+                "width": w, "height": h, "duration_seconds": round(duration, 2) if duration else None}
+    finally:
+        cap.release()
+
+
+_CODEC = None
+_CODEC_LOCK = threading.Lock()
+# (fourcc, extension, browser_playable) in order of preference
+_CODEC_PREFERENCE = [("avc1", ".mp4", True), ("H264", ".mp4", True), ("VP80", ".webm", True),
+                     ("VP90", ".webm", True), ("mp4v", ".mp4", False)]
+
+
+def pick_codec():
+    """Find the best codec this OpenCV build can actually write."""
+    global _CODEC
+    with _CODEC_LOCK:
+        if _CODEC is not None:
+            return _CODEC
+        ensure_dirs()
+        frame = np.zeros((64, 96, 3), np.uint8)
+        for fourcc, ext, playable in _CODEC_PREFERENCE:
+            path = os.path.join(TMP_DIR, f"codec_probe_{uuid.uuid4().hex}{ext}")
+            try:
+                w = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*fourcc), 5, (96, 64))
+                ok = w.isOpened()
+                if ok:
+                    for i in range(5):
+                        frame[:] = i * 40
+                        w.write(frame)
+                w.release()
+                if ok and os.path.exists(path) and os.path.getsize(path) > 0:
+                    _CODEC = (fourcc, ext, playable)
+                    break
+            except Exception:
+                pass
+            finally:
+                remove_quietly(path)
+        if _CODEC is None:
+            _CODEC = (None, None, False)
+        logger.info(f"[Video] Annotated video codec: {_CODEC}")
+        return _CODEC
+
+
+# =====================================================================
+# tracking helpers
+# =====================================================================
 def _reset_tracker_state():
-    """
-    Ultralytics keeps tracker state (Kalman filters, ID counters) attached
-    to the model/predictor across calls when persist=True. Because `model`
-    is one long-lived global reused for every upload, we explicitly reset
-    it at the start of every video so IDs and motion history from a
-    previous video never bleed into the current one.
-    """
     try:
         predictor = getattr(model, "predictor", None)
-        if predictor is not None:
-            trackers = getattr(predictor, "trackers", None)
-            if trackers:
-                for t in trackers:
-                    t.reset()
+        trackers = getattr(predictor, "trackers", None) if predictor is not None else None
+        if trackers:
+            for t in trackers:
+                t.reset()
     except Exception as e:
         logger.warning(f"[Video] Tracker reset skipped: {e}")
 
 
-class TrackAggregator:
-    """
-    Accumulates OCR evidence for a single tracked object (one physical
-    vehicle/plate) across sampled frames, and decides when there is
-    enough consistent evidence to safely finalize a plate number --
-    either normally (enough votes with acceptable agreement) or early
-    (fewer votes but very strong agreement, which stops further OCR
-    for this track entirely).
-    """
+def _dhash(gray):
+    small = cv2.resize(gray, (9, 8), interpolation=cv2.INTER_AREA)
+    bits = (small[:, 1:] > small[:, :-1]).flatten()
+    return int("".join("1" if b else "0" for b in bits), 2)
 
-    __slots__ = (
-        "track_id", "votes", "best_crop", "best_crop_sharpness",
-        "frames_missing", "frames_since_ocr", "finalized",
-        "evidence_locked", "crossed_line",
-    )
+
+class TrackAggregator:
+    __slots__ = ("track_id", "votes", "best_crop", "best_crop_sharpness", "frames_missing",
+                 "frames_since_ocr", "finalized", "evidence_locked", "crossed_line",
+                 "last_ocr_hash", "used_rescue")
 
     def __init__(self, track_id):
         self.track_id = track_id
-        self.votes = deque(maxlen=MAX_VOTES_HISTORY)   # (text, weight)
+        self.votes = deque(maxlen=MAX_VOTES_HISTORY)
         self.best_crop = None
         self.best_crop_sharpness = -1.0
         self.frames_missing = 0
-        self.frames_since_ocr = OCR_FRAME_STRIDE  # ensures first sighting always OCRs
+        self.frames_since_ocr = OCR_FRAME_STRIDE
         self.finalized = False
         self.evidence_locked = False
         self.crossed_line = False
+        self.last_ocr_hash = None
+        self.used_rescue = False
 
     def add_candidates(self, candidates):
-        """candidates: list of (text, confidence_pct, engine, tag)"""
         for text, conf, _engine, _tag in candidates:
-            if conf < OCR_MIN_CONF:
-                continue
-            if not is_valid_indian_plate(text):
-                continue
-            self.votes.append((text, conf / 100.0))
+            if conf >= OCR_MIN_CONF and is_valid_indian_plate(text):
+                self.votes.append((text, conf / 100.0))
 
     def consider_crop(self, crop, sharpness):
-        """Keep the sharpest crop seen so far as the evidence image /
-        rescue-OCR input."""
         if sharpness > self.best_crop_sharpness:
             self.best_crop = crop
             self.best_crop_sharpness = sharpness
 
     def is_ready(self):
-        # A track that has been evidence-locked already cleared a
-        # STRICTER bar than normal finalize requires (EARLY_LOCK_AGREEMENT
-        # =75% agreement vs MIN_AGREEMENT_RATIO=55%), just with fewer raw
-        # votes. Treating it as "ready" here is not a lowered bar -- it
-        # avoids a real bug: without this, every locked track would fail
-        # the >=MIN_VOTES_TO_FINALIZE check at finalize() and trigger the
-        # expensive full-ensemble "rescue" OCR anyway, even though we
-        # already have high-confidence evidence for it. That wasted a
-        # full 6-way OCR pass on every single locked track for no
-        # accuracy benefit (the rescue candidates get merged into an
-        # already-confident consensus, adding noise risk with zero
-        # upside).
         if self.evidence_locked:
             return len(self.votes) >= EARLY_LOCK_MIN_VOTES
         return len(self.votes) >= MIN_VOTES_TO_FINALIZE
@@ -235,43 +227,50 @@ class TrackAggregator:
     def should_run_ocr(self):
         if self.evidence_locked:
             return False
-        if len(self.votes) == 0:
-            return True  # always try on the first good sighting
+        if not self.votes:
+            return True
         return self.frames_since_ocr >= OCR_FRAME_STRIDE
 
-    def consensus(self):
-        """
-        Clusters near-duplicate reads with RapidFuzz (handles single
-        OCR-confused characters across frames) and returns the
-        highest-weighted cluster's representative string, plus how much
-        of the total evidence weight agrees with it.
-        """
-        if not self.votes:
-            return None, 0.0
-
+    def _clusters(self):
         clusters = []
         for text, weight in self.votes:
-            placed = False
             for c in clusters:
                 if fuzz.ratio(text, c["rep"]) >= FUZZY_CLUSTER_THRESHOLD:
                     c["weight"] += weight
+                    c["count"] += 1
                     c["members"][text] = c["members"].get(text, 0) + 1
                     if c["members"][text] > c["members"][c["rep"]]:
                         c["rep"] = text
-                    placed = True
                     break
-            if not placed:
-                clusters.append({"rep": text, "weight": weight, "members": {text: 1}})
+            else:
+                clusters.append({"rep": text, "weight": weight, "count": 1, "members": {text: 1}})
+        return clusters
 
-        total_weight = sum(c["weight"] for c in clusters)
+    def consensus(self):
+        if not self.votes:
+            return None, 0.0
+        clusters = self._clusters()
+        total = sum(c["weight"] for c in clusters)
         best = max(clusters, key=lambda c: c["weight"])
-        agreement = best["weight"] / total_weight if total_weight else 0.0
-        return best["rep"], agreement
+        return best["rep"], (best["weight"] / total if total else 0.0)
+
+    def assessment(self):
+        """(plate, agreement, mean_conf, high_confidence)"""
+        if not self.votes:
+            return None, 0.0, 0.0, False
+        clusters = self._clusters()
+        total = sum(c["weight"] for c in clusters)
+        best = max(clusters, key=lambda c: c["weight"])
+        agreement = best["weight"] / total if total else 0.0
+        mean_conf = best["weight"] / best["count"]
+        crop_h = self.best_crop.shape[0] if self.best_crop is not None else 0
+        high = (self.is_ready() and not self.used_rescue
+                and agreement >= HIGH_CONF_MIN_AGREEMENT
+                and mean_conf >= HIGH_CONF_MIN_MEAN_OCR
+                and crop_h >= MIN_HIGH_CONF_PLATE_HEIGHT)
+        return best["rep"], agreement, mean_conf, high
 
     def maybe_lock_evidence(self):
-        """Stop OCR-ing this track early if we already have a strong,
-        confident consensus -- most tracks should hit this within their
-        first few sampled frames."""
         if self.evidence_locked or len(self.votes) < EARLY_LOCK_MIN_VOTES:
             return
         text, agreement = self.consensus()
@@ -279,324 +278,292 @@ class TrackAggregator:
             self.evidence_locked = True
 
 
-def _draw_annotations(frame, x1, y1, x2, y2, track_id, conf):
-    cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-    cv2.putText(
-        frame, f"ID:{track_id} {conf:.2f}",
-        (x1, max(20, y1 - 10)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2
-    )
-
-
-def _draw_hud(frame, line_y, width, total_frames, last_plate, last_owner, last_balance, last_message):
-    cv2.putText(frame, f"Frame : {total_frames}", (20, 40),
-                cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-    cv2.line(frame, (0, line_y), (width, line_y), (0, 0, 255), 3)
-    cv2.putText(frame, "MLFF Toll Line", (20, line_y - 10),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
-    cv2.putText(frame, f"Plate : {last_plate}", (20, 200),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-    cv2.putText(frame, f"Owner : {last_owner}", (20, 230),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-    cv2.putText(frame, f"Balance : {last_balance}", (20, 260),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-    cv2.putText(frame, str(last_message), (20, 290),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
-
-
-def process_video(video_path):
-    """Public entry point (unchanged signature/contract)."""
+# =====================================================================
+# main entry point
+# =====================================================================
+def process_video(video_path, progress_cb=None, ledger=None, output_basename=None, stop_event=None):
+    """
+    Process one video. Signature is backward compatible: process_video(path)
+    still works (no ledger, no progress). Raises VideoRejected for limit
+    violations found during processing and JobInterrupted on shutdown.
+    """
     with _PROCESS_LOCK:
-        return _process_video_impl(video_path)
+        return _process_video_impl(video_path, progress_cb, ledger or _NoLedger(),
+                                   output_basename or f"annotated_{uuid.uuid4().hex}", stop_event)
 
 
-def _process_video_impl(video_path):
+def _process_video_impl(video_path, progress_cb, ledger, output_basename, stop_event):
+    t_start = time.time()
     _reset_tracker_state()
-
     known_plates = get_all_plate_numbers()
+    info = probe_video(video_path)
 
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
-        return {"success": False, "message": "Cannot Open Video"}
+        raise VideoRejected("INVALID_VIDEO", "The video could not be opened.")
 
-    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fps = info["fps"]
+    width, height = info["width"], info["height"]
     line_y = height // 2
+    step = max(1.0, fps / VIDEO_ANALYSIS_FPS)
+    analysis_fps = fps / step
+    max_frame_index = int(fps * VIDEO_MAX_SECONDS)
+    expected_analyzed = max(1, int((info["frame_count"] or max_frame_index) / step))
+    track_timeout = max(3, int(round(TRACK_MISSING_SECONDS * analysis_fps)))
 
-    os.makedirs("processed_video", exist_ok=True)
-    output_path = os.path.join("processed_video", f"{uuid.uuid4()}.mp4")
-    writer = cv2.VideoWriter(
-        output_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height)
-    )
+    out_scale = min(1.0, VIDEO_ANNOTATED_MAX_WIDTH / width)
+    out_w, out_h = int(width * out_scale) // 2 * 2, int(height * out_scale) // 2 * 2
+    fourcc, ext, playable = pick_codec()
+    ensure_dirs()
+    output_path = os.path.join(PROCESSED_VIDEO_DIR, output_basename + (ext or ".mp4"))
+    writer = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*fourcc), analysis_fps,
+                             (out_w, out_h)) if fourcc else None
+    if writer is not None and not writer.isOpened():
+        writer = None
 
-    aggregators = {}           # track_id -> TrackAggregator
-    processed_plates = set()   # plates already tolled/violated in this video
-    matched_count = 0
-    violation_count = 0
-    last_plate, last_owner, last_balance, last_message = "", "", "", ""
-    total_frames = 0
-    detected_vehicles = []      # one entry per finalized unique track (additive, informational)
+    st = {
+        "matched": 0, "violations": 0, "manual_reviews": 0,
+        "last_plate": "", "last_owner": "", "last_balance": "", "last_message": "",
+        "detected": [], "skipped_already_processed": [],
+    }
+    final_plates, reviewed_plates = set(), set()
+    aggregators = {}
+    frame_idx, analyzed, dup_frames, ocr_calls, ocr_skipped_similar = -1, 0, 0, 0, 0
+    truncated, decode_errors = False, 0
+    prev_thumb, last_out = None, None
+    ok_finished = False
+
+    def save_crop(agg):
+        if agg.best_crop is None:
+            return ""
+        path = f"{PROCESSED_VIDEO_DIR}/{uuid.uuid4()}_plate.jpg"
+        cv2.imwrite(path, agg.best_crop, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        return path
 
     def finalize(track_id, agg):
-        nonlocal matched_count, violation_count
-        nonlocal last_plate, last_owner, last_balance, last_message
-        nonlocal detected_vehicles
-
         if agg.finalized:
             return
         agg.finalized = True
-
-        # Rescue fallback: this track never accumulated enough quick
-        # evidence via the fast adaptive path (e.g. only briefly visible,
-        # always at an awkward angle, or in poor lighting). Spend the
-        # full multi-engine/multi-variant ensemble ONCE on the sharpest
-        # crop we captured, instead of giving up outright.
         if not agg.is_ready() and agg.best_crop is not None:
-            logger.info(f"[Video] Track {track_id}: running rescue OCR (insufficient fast-path evidence)")
-            rescue_candidates = ocr_ensemble_read(agg.best_crop)
-            agg.add_candidates(rescue_candidates)
-
-        if not agg.is_ready():
-            logger.info(f"[Video] Track {track_id}: insufficient evidence, dropped")
+            logger.info(f"[Video] Track {track_id}: rescue OCR")
+            agg.used_rescue = True
+            agg.add_candidates(ocr_ensemble_read(agg.best_crop))
+        plate, agreement, mean_conf, high = agg.assessment()
+        if plate is None:
+            logger.info(f"[Video] Track {track_id}: no valid plate read, dropped")
             return
+        decision = anpr_policy.decide(plate, high, known_plates)
+        logger.info(f"[Video] Track {track_id}: {plate} agree={agreement:.2f} conf={mean_conf:.2f} "
+                    f"votes={len(agg.votes)} high={high} -> {decision.action}/{decision.reason_code}")
 
-        text, agreement = agg.consensus()
-        if text is None or agreement < MIN_AGREEMENT_RATIO:
-            logger.info(f"[Video] Track {track_id}: low agreement ({agreement:.2f}), dropped")
-            return
-
-        matched = match_plate_against(text, known_plates)
-        if matched is None:
-            logger.info(f"[Video] Track {track_id}: matching failed for '{text}'")
-            return
-
-        crop_path = ""
-        if agg.best_crop is not None:
-            crop_path = f"processed_video/{uuid.uuid4()}_plate.jpg"
-            cv2.imwrite(crop_path, agg.best_crop)
-
-        if not matched["registered"]:
-            # Per-video deduplication: the same physical vehicle can receive
-            # a new ByteTrack ID after temporary tracking loss. Process a
-            # recognized unregistered plate only once for this video.
-            unregistered_plate = matched["ocr_plate"]
-            if unregistered_plate in processed_plates:
-                logger.info(
-                    f"[Video] Track {track_id}: duplicate unregistered plate "
-                    f"{unregistered_plate} skipped"
-                )
+        if decision.action == anpr_policy.REGISTERED:
+            key_plate = decision.matched_plate
+            if key_plate in final_plates:
                 return
-            processed_plates.add(unregistered_plate)
-
-            violation_count += 1
-            best = matched["candidates"][0]
-            add_unknown_vehicle(matched["ocr_plate"], crop_path, best[1])
-            add_manual_review(matched["ocr_plate"], best[0], best[1], crop_path)
-            # Root cause of video violations not appearing in the Recent
-            # Violations table: add_unknown_vehicle()/add_manual_review()
-            # write to unknown_vehicles/manual_reviews only, never to the
-            # violations table that get_recent_violations() actually
-            # reads from. This plate is genuinely unregistered (no row in
-            # vehicles), so the existing create_violation() cannot be
-            # reused as-is (it requires a matching vehicle_id and silently
-            # no-ops otherwise) -- create_unregistered_violation() persists
-            # it correctly instead, without touching create_violation() or
-            # any of its existing callers.
-            create_unregistered_violation(
-                matched["ocr_plate"],
-                "Vehicle not registered in database"
-            )
-            last_plate = matched["ocr_plate"]
-            last_owner = "UNKNOWN"
-            last_balance = "-"
-            last_message = "VIOLATION"
-            detected_vehicles.append({
-                "plate_number": matched["ocr_plate"],
-                "status": "VIOLATION",
-                "reason": "Vehicle not registered in database"
-            })
-            logger.info(f"[Video] Track {track_id}: unregistered plate {text} -> manual review")
-            return
-
-        plate = matched["plate"]
-        if plate in processed_plates:
-            return
-        processed_plates.add(plate)
-
-        vehicle = get_vehicle_by_plate(plate)
-        if vehicle is None:
-            logger.warning(f"[Video] Matched plate {plate} not found in vehicles table")
-            return
-
-        toll_amount = calculate_toll(vehicle["vehicle_type"])
-        toll_result = deduct_toll(vehicle["plate_number"], toll_amount)
-
-        matched_count += 1
-        last_plate = vehicle["plate_number"]
-        last_owner = vehicle["owner_name"]
-        last_balance = (
-            toll_result["remaining_balance"] if toll_result.get("success")
-            else vehicle["balance"]
-        )
-        last_message = toll_result.get("message", "")
-
-        # Informational only: reflects the toll_result already produced
-        # above (deduct_toll() itself already handles its own
-        # insufficient-balance violation persistence via create_violation(),
-        # unchanged) -- this does not alter matched_count or any existing
-        # decision, it only records what already happened for the response.
-        if toll_result.get("success"):
-            detected_vehicles.append({
-                "plate_number": vehicle["plate_number"],
-                "status": "MATCHED",
-                "owner_name": vehicle["owner_name"],
-                "message": last_message
-            })
+            ledger_key = f"TOLL:{key_plate}"
+        elif decision.action == anpr_policy.UNREGISTERED:
+            key_plate = decision.plate
+            if key_plate in final_plates:
+                return
+            ledger_key = f"VIOLATION:{key_plate}"
+        elif decision.action == anpr_policy.MANUAL_REVIEW:
+            key_plate = decision.plate
+            if key_plate in final_plates or key_plate in reviewed_plates:
+                return
+            ledger_key = f"REVIEW:{key_plate}"
         else:
-            detected_vehicles.append({
-                "plate_number": vehicle["plate_number"],
-                "status": "VIOLATION",
-                "owner_name": vehicle["owner_name"],
-                "reason": last_message
-            })
+            return
 
-        logger.info(f"[Video] Track {track_id}: matched {plate} ({vehicle['owner_name']}) -> {last_message}")
+        if ledger.is_done(ledger_key):
+            st["skipped_already_processed"].append(key_plate)
+            logger.info(f"[Video] {ledger_key} already recorded for this video in an earlier run - skipped")
+            (final_plates if decision.action != anpr_policy.MANUAL_REVIEW else reviewed_plates).add(key_plate)
+            return
 
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
+        crop_path = save_crop(agg)
+        ledger.begin(ledger_key, {"track": track_id, "evidence": crop_path})
 
-        clean_frame = frame.copy()
-        total_frames += 1
+        if decision.action == anpr_policy.REGISTERED:
+            final_plates.add(key_plate)
+            vehicle = get_vehicle_by_plate(key_plate)
+            if vehicle is None:
+                logger.warning(f"[Video] Matched plate {key_plate} not found in vehicles table")
+                ledger.complete(ledger_key, {"result": "vehicle_missing"})
+                return
+            toll_result = deduct_toll(vehicle["plate_number"], calculate_toll(vehicle["vehicle_type"]))
+            ledger.complete(ledger_key, {"result": toll_result.get("message")})
+            st["matched"] += 1
+            st["last_plate"], st["last_owner"] = vehicle["plate_number"], vehicle["owner_name"]
+            st["last_balance"] = (toll_result["remaining_balance"] if toll_result.get("success")
+                                  else vehicle["balance"])
+            st["last_message"] = toll_result.get("message", "")
+            entry = {"plate_number": vehicle["plate_number"], "owner_name": vehicle["owner_name"]}
+            if toll_result.get("success"):
+                entry.update(status="MATCHED", message=st["last_message"])
+            else:
+                entry.update(status="VIOLATION", reason=st["last_message"])
+            st["detected"].append(entry)
 
-        results = model.track(
-            frame,
-            conf=DETECTION_CONF,
-            persist=True,
-            tracker=TRACKER_CFG,
-            imgsz=DETECT_IMGSZ,
-            verbose=False,
-        )
+        elif decision.action == anpr_policy.UNREGISTERED:
+            final_plates.add(key_plate)
+            anpr_policy.record_unregistered(decision, crop_path)
+            ledger.complete(ledger_key)
+            st["violations"] += 1
+            st.update(last_plate=key_plate, last_owner="UNKNOWN", last_balance="-", last_message="VIOLATION")
+            st["detected"].append({"plate_number": key_plate, "status": "VIOLATION",
+                                   "reason": "Vehicle not registered in database"})
 
-        seen_this_frame = set()
-        boxes = results[0].boxes
+        else:
+            reviewed_plates.add(key_plate)
+            anpr_policy.record_manual_review(decision, crop_path)
+            ledger.complete(ledger_key)
+            st["manual_reviews"] += 1
+            st["detected"].append({"plate_number": key_plate, "status": "MANUAL_REVIEW",
+                                   "reason": decision.message,
+                                   "closest_match": decision.matched_plate})
 
-        if boxes is not None:
-            for box in boxes:
-                if box.id is None:
-                    # Unconfirmed/tentative track this frame - ByteTrack
-                    # will re-associate it on a later frame; expected and
-                    # normal, unlike the old plain-detection code where
-                    # box.id being None meant EVERY detection was
-                    # silently dropped.
-                    continue
-
-                track_id = int(box.id)
-                conf = float(box.conf)
-                if conf < DETECTION_CONF:
-                    continue
-
-                x1, y1, x2, y2 = map(int, box.xyxy[0])
-                x1, y1 = max(0, x1), max(0, y1)
-                x2, y2 = min(width, x2), min(height, y2)
-                if x2 <= x1 or y2 <= y1:
-                    continue
-
-                pad_x = int((x2 - x1) * CROP_PAD_RATIO)
-                pad_y = int((y2 - y1) * CROP_PAD_RATIO)
-                cx1 = max(0, x1 - pad_x)
-                cy1 = max(0, y1 - pad_y)
-                cx2 = min(width, x2 + pad_x)
-                cy2 = min(height, y2 + pad_y)
-
-                crop = clean_frame[cy1:cy2, cx1:cx2]
-                if crop.size == 0:
-                    continue
-
-                h, w = crop.shape[:2]
-                if w < MIN_PLATE_W or h < MIN_PLATE_H:
-                    continue
-                ratio = w / h
-                if ratio < ASPECT_RATIO_RANGE[0] or ratio > ASPECT_RATIO_RANGE[1]:
-                    continue
-
-                seen_this_frame.add(track_id)
-                agg = aggregators.get(track_id)
-                if agg is None:
-                    agg = TrackAggregator(track_id)
-                    aggregators[track_id] = agg
-                agg.frames_missing = 0
-
-                _draw_annotations(frame, x1, y1, x2, y2, track_id, conf)
-
-                if agg.finalized:
-                    continue
-
-                if agg.evidence_locked:
-                    # OCR is already done for this track (should_run_ocr()
-                    # returns False once locked) and the best_crop captured
-                    # during the pre-lock frames that produced the
-                    # confident consensus is already representative of a
-                    # validated, sharp read. Re-running deskew (Canny +
-                    # contour search) and the Laplacian sharpness check
-                    # every remaining frame of this track's life was pure
-                    # wasted CPU with zero effect on the OCR outcome or
-                    # the finalized plate text -- so it's skipped here.
-                    continue
-
-                # Deskew + sharpness are cheap relative to OCR, and are
-                # still run every seen frame for any track that has NOT
-                # yet locked its evidence, so the best/sharpest crop and
-                # the OCR itself always see full-quality, unthrottled
-                # data right up until we're confident.
-                aligned = deskew_plate(crop)
-                gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
-                sharpness = variance_of_laplacian(gray)
-                agg.consider_crop(aligned, sharpness)
-
-                if agg.should_run_ocr():
-                    agg.frames_since_ocr = 0
-                    candidates = ocr_read_adaptive(aligned, precomputed_sharpness=sharpness)
-                    agg.add_candidates(candidates)
-                    agg.maybe_lock_evidence()
-                else:
-                    agg.frames_since_ocr += 1
-
-                center_y = (y1 + y2) // 2
-                if center_y > line_y + TOLL_LINE_MARGIN:
-                    agg.crossed_line = True
-                    if agg.is_ready():
-                        finalize(track_id, agg)
-
-        # Age out / finalize tracks not seen this frame
-        for track_id, agg in list(aggregators.items()):
-            if track_id in seen_this_frame:
+    try:
+        next_sample = 0.0
+        while True:
+            if stop_event is not None and stop_event.is_set():
+                raise JobInterrupted()
+            if not cap.grab():
+                break
+            frame_idx += 1
+            if frame_idx > max_frame_index:
+                truncated = True
+                break
+            if frame_idx < next_sample:
                 continue
-            agg.frames_missing += 1
-            if agg.frames_missing > TRACK_MISSING_TIMEOUT:
-                if not agg.finalized:
+            next_sample += step
+            ok, frame = cap.retrieve()
+            if not ok or frame is None:
+                decode_errors += 1
+                if decode_errors >= MAX_CONSECUTIVE_DECODE_ERRORS:
+                    logger.warning("[Video] too many consecutive decode errors - stopping early")
+                    truncated = True
+                    break
+                continue
+            decode_errors = 0
+            analyzed += 1
+
+            gray_full = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            thumb = cv2.resize(gray_full, (64, 36), interpolation=cv2.INTER_AREA)
+            if prev_thumb is not None and cv2.absdiff(thumb, prev_thumb).mean() < DUPLICATE_FRAME_DIFF:
+                dup_frames += 1
+                if writer is not None and last_out is not None:
+                    writer.write(last_out)
+                continue
+            prev_thumb = thumb
+
+            results = model.track(frame, conf=DETECTION_CONF, persist=True, tracker=TRACKER_CFG,
+                                  imgsz=DETECT_IMGSZ, verbose=False)
+            out = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA) if writer is not None else None
+            seen = set()
+            boxes = results[0].boxes
+            if boxes is not None:
+                for box in boxes:
+                    if box.id is None:
+                        continue
+                    track_id, conf = int(box.id), float(box.conf)
+                    if conf < DETECTION_CONF:
+                        continue
+                    x1, y1, x2, y2 = map(int, box.xyxy[0])
+                    x1, y1, x2, y2 = max(0, x1), max(0, y1), min(width, x2), min(height, y2)
+                    if x2 <= x1 or y2 <= y1:
+                        continue
+                    px, py = int((x2 - x1) * CROP_PAD_RATIO), int((y2 - y1) * CROP_PAD_RATIO)
+                    crop = frame[max(0, y1 - py):min(height, y2 + py), max(0, x1 - px):min(width, x2 + px)]
+                    if crop.size == 0:
+                        continue
+                    h, w = crop.shape[:2]
+                    if w < MIN_PLATE_W or h < MIN_PLATE_H or not (ASPECT_RATIO_RANGE[0] <= w / h <= ASPECT_RATIO_RANGE[1]):
+                        continue
+                    seen.add(track_id)
+                    agg = aggregators.get(track_id)
+                    if agg is None:
+                        agg = aggregators[track_id] = TrackAggregator(track_id)
+                    agg.frames_missing = 0
+                    if out is not None:
+                        s = out_scale
+                        cv2.rectangle(out, (int(x1 * s), int(y1 * s)), (int(x2 * s), int(y2 * s)), (0, 255, 0), 2)
+                        cv2.putText(out, f"ID:{track_id} {conf:.2f}", (int(x1 * s), max(16, int(y1 * s) - 6)),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                    if agg.finalized or agg.evidence_locked:
+                        continue
+                    aligned = deskew_plate(crop.copy())
+                    gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
+                    sharpness = variance_of_laplacian(gray)
+                    agg.consider_crop(aligned, sharpness)
+                    if agg.should_run_ocr():
+                        h_now = _dhash(gray)
+                        if agg.last_ocr_hash is not None and bin(h_now ^ agg.last_ocr_hash).count("1") <= SIMILAR_CROP_HAMMING:
+                            ocr_skipped_similar += 1
+                        else:
+                            agg.last_ocr_hash = h_now
+                            agg.frames_since_ocr = 0
+                            ocr_calls += 1
+                            agg.add_candidates(ocr_read_adaptive(aligned, precomputed_sharpness=sharpness))
+                            agg.maybe_lock_evidence()
+                    else:
+                        agg.frames_since_ocr += 1
+                    if (y1 + y2) // 2 > line_y + TOLL_LINE_MARGIN:
+                        agg.crossed_line = True
+                        if agg.is_ready():
+                            finalize(track_id, agg)
+
+            for track_id, agg in list(aggregators.items()):
+                if track_id in seen:
+                    continue
+                agg.frames_missing += 1
+                if agg.frames_missing > track_timeout:
                     finalize(track_id, agg)
-                del aggregators[track_id]
+                    del aggregators[track_id]
 
-        _draw_hud(frame, line_y, width, total_frames, last_plate, last_owner, last_balance, last_message)
-        writer.write(frame)
+            if out is not None:
+                ly = int(line_y * out_scale)
+                cv2.line(out, (0, ly), (out_w, ly), (0, 0, 255), 2)
+                for i, txt in enumerate((f"Time {frame_idx / fps:6.1f}s",
+                                         f"Plate: {st['last_plate']}", f"Owner: {st['last_owner']}",
+                                         f"Balance: {st['last_balance']}", str(st['last_message']))):
+                    cv2.putText(out, txt, (12, 24 + 22 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
+                writer.write(out)
+                last_out = out
 
-    # Finalize any tracks still alive when the video stream ends
-    for track_id, agg in list(aggregators.items()):
-        if not agg.finalized:
+            if progress_cb is not None and analyzed % 10 == 0:
+                progress_cb(min(99, int(100 * analyzed / expected_analyzed)), analyzed, expected_analyzed)
+
+        for track_id, agg in list(aggregators.items()):
             finalize(track_id, agg)
+        ok_finished = True
+    finally:
+        cap.release()
+        if writer is not None:
+            writer.release()
+        if not ok_finished:
+            remove_quietly(output_path)
 
-    cap.release()
-    writer.release()
-
+    has_video = writer is not None and os.path.exists(output_path) and os.path.getsize(output_path) > 0
+    if not has_video:
+        remove_quietly(output_path)
     return {
         "success": True,
-        "total_frames": total_frames,
+        "total_frames": frame_idx + 1,
+        "analyzed_frames": analyzed,
+        "duplicate_frames_skipped": dup_frames,
+        "ocr_calls": ocr_calls,
+        "ocr_skipped_similar_crops": ocr_skipped_similar,
         "fps": round(fps, 2),
+        "analysis_fps": round(analysis_fps, 2),
         "resolution": f"{width}x{height}",
-        "matched": matched_count,
-        "violations": violation_count,
-        "processed_video": output_path,
-        "detected_vehicles": detected_vehicles,
+        "duration_seconds": round((frame_idx + 1) / fps, 2),
+        "truncated": truncated,
+        "matched": st["matched"],
+        "violations": st["violations"],
+        "manual_reviews": st["manual_reviews"],
+        "processed_video": output_path if has_video else "",
+        "browser_playable": bool(has_video and playable),
+        "detected_vehicles": st["detected"],
+        "skipped_already_processed": st["skipped_already_processed"],
+        "processing_seconds": round(time.time() - t_start, 1),
     }

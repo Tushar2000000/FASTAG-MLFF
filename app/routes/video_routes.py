@@ -1,35 +1,46 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
-from starlette.concurrency import run_in_threadpool
-import os
-import shutil
-import uuid
-import threading
+from fastapi import APIRouter, File, UploadFile
+from fastapi.responses import JSONResponse
 
-from app.services.video_service import process_video
+from app.services.video_jobs import job_manager
 
 router = APIRouter()
-VIDEO_LOCK = threading.Lock()
+
+
+@router.on_event("startup")
+def _start_video_worker():
+    job_manager.start()
+
+
+@router.on_event("shutdown")
+def _stop_video_worker():
+    job_manager.stop()
+
 
 @router.post("/scan-video")
-async def scan_video(file: UploadFile = File(...)):
-
-    if not VIDEO_LOCK.acquire(blocking=False):
-        raise HTTPException(status_code=429, detail="Another video is processing. Please wait.")
-
-    video_path = None
-
+def scan_video(file: UploadFile = File(...)):
+    """
+    Accepts a video and queues it for background processing.
+      202 -> {"job_id": ..., "status": "queued"}; poll GET /video-jobs/{job_id}
+      200 -> {"status": "duplicate", "result": {...}} (same video already processed)
+      4xx/5xx -> {"success": false, "error_code": ..., "message": ...}
+    """
     try:
-        os.makedirs("videos", exist_ok=True)
-        video_path = f"videos/{uuid.uuid4()}.mp4"
-
-        with open(video_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-
-        result = await run_in_threadpool(process_video, video_path)
-        return result
-
+        status, body = job_manager.submit(file, original_name=file.filename or "")
     finally:
-        if video_path and os.path.exists(video_path):
-            os.remove(video_path)
-        VIDEO_LOCK.release()
-        await file.close()
+        file.file.close()
+    return JSONResponse(status_code=status, content=body)
+
+
+@router.get("/video-jobs/{job_id}")
+def video_job_status(job_id: str):
+    job = job_manager.get(job_id)
+    if job is None:
+        return JSONResponse(status_code=404, content={
+            "success": False, "error_code": "JOB_NOT_FOUND",
+            "message": "This video job was not found. It may have expired - please upload the video again."})
+    return job
+
+
+@router.get("/video-jobs")
+def recent_video_jobs(limit: int = 10):
+    return {"jobs": job_manager.recent(max(1, min(limit, 50)))}

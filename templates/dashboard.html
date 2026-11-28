@@ -412,6 +412,36 @@ document.getElementById("sidebarToggle").addEventListener("click", () => {
 });
 
 /* TOASTS */
+// fetch() wrapper that always yields a readable message. Error pages from
+// the proxy (e.g. 413/502/504 HTML) are not JSON, so response.json() would
+// otherwise throw and be misreported as a "network error".
+async function fetchJson(url, options){
+    let response;
+    try{
+        response = await fetch(url, options);
+    } catch(err){
+        return { ok: false, status: 0, data: null,
+                 message: "Could not reach the server. Check your connection and try again." };
+    }
+    let data = null;
+    try{ data = await response.json(); } catch(e){ data = null; }
+    if(data && typeof data === "object"){
+        if(!data.message && data.detail){
+            data.message = typeof data.detail === "string" ? data.detail : "Request failed";
+        }
+        return { ok: response.ok, status: response.status, data: data, message: data.message || "" };
+    }
+    const byStatus = {
+        413: "The file is too large to upload.",
+        429: "The server is busy. Please try again shortly.",
+        502: "The server is restarting or unavailable. Please try again in a minute.",
+        503: "The server is busy. Please try again shortly.",
+        504: "The server took too long to respond. Please try again."
+    };
+    return { ok: false, status: response.status, data: null,
+             message: byStatus[response.status] || ("Server error (HTTP " + response.status + ")") };
+}
+
 function showToast(message, type){
     const container = document.getElementById("toastContainer");
     const toast = document.createElement("div");
@@ -494,18 +524,13 @@ async function scanVehicle(){
     formData.append("fastag_number", fastag);
     formData.append("file", file);
 
-    let data;
-    try{
-        const response = await fetch("/scan-vehicle", {
-            method: "POST",
-            body: formData
-        });
-        data = await response.json();
-    } catch(err){
+    const res = await fetchJson("/scan-vehicle", { method: "POST", body: formData });
+    if(!res.data){
         stopLoadingAnimation();
-        showToast("Network error while scanning vehicle", "error");
+        showToast(res.message, "error");
         return;
     }
+    const data = res.data;
 
     stopLoadingAnimation();
 
@@ -525,7 +550,9 @@ async function scanVehicle(){
 
             const verify = document.getElementById("verifyResult");
             verify.innerHTML = data.verification || "VIOLATION";
-            verify.className = "danger";
+            // Low-confidence reads go to manual review: no toll or violation
+            // was recorded, so don't present them as a violation.
+            verify.className = data.status === "MANUAL_REVIEW" ? "warning" : "danger";
 
             document.getElementById("oldBalance").innerHTML = (data.old_balance != null) ? data.old_balance : "-";
             document.getElementById("tollAmount").innerHTML = (data.toll_amount != null) ? data.toll_amount : "-";
@@ -537,7 +564,8 @@ async function scanVehicle(){
                 document.getElementById("processedPlaceholder").style.display = "none";
             }
 
-            showToast(data.message || data.reason || "Verification failed", "error");
+            showToast(data.message || data.reason || "Verification failed",
+                      data.status === "MANUAL_REVIEW" ? "warning" : "error");
 
             loadDashboard();
             loadTransactions();
@@ -712,35 +740,38 @@ videoInput.addEventListener("change", () => {
     videoFileChip.innerHTML = `<span class="file-chip">🎬 ${file.name} · ${sizeMb} MB</span>`;
 });
 
-let videoStageInterval = null;
 let isProcessingVideo = false;
+let videoPollTimer = null;
+const VIDEO_JOB_KEY = "fastag_active_video_job";
+const VIDEO_MAX_MB = 200;
 
-const videoStageMessages = [
-    "Uploading video...",
-    "Detecting vehicles frame-by-frame...",
-    "Tracking plates across frames...",
-    "Running OCR & multi-frame consensus...",
-    "Matching against vehicle database...",
-    "Processing tolls & violations...",
-    "Finalizing annotated output video..."
-];
+function setVideoStage(text){
+    document.getElementById("videoStage").textContent = text;
+}
 
-function startVideoProcessingUI(){
-    const box = document.getElementById("videoProcessingBox");
-    const stage = document.getElementById("videoStage");
-    box.classList.add("active");
-
-    let i = 0;
-    stage.textContent = videoStageMessages[0];
-    videoStageInterval = setInterval(() => {
-        i = (i + 1) % videoStageMessages.length;
-        stage.textContent = videoStageMessages[i];
-    }, 2600);
+function startVideoProcessingUI(text){
+    document.getElementById("videoProcessingBox").classList.add("active");
+    setVideoStage(text || "Uploading video...");
 }
 
 function stopVideoProcessingUI(){
-    clearInterval(videoStageInterval);
     document.getElementById("videoProcessingBox").classList.remove("active");
+}
+
+function setVideoBusy(busy){
+    isProcessingVideo = busy;
+    const btn = document.getElementById("processVideoBtn");
+    btn.disabled = busy;
+    btn.textContent = busy ? "⏳ Processing..." : "🎥 Process Video";
+}
+
+// Remembers the running job so a page reload can reconnect to it.
+function rememberVideoJob(id){ try{ localStorage.setItem(VIDEO_JOB_KEY, id); }catch(e){} }
+function forgetVideoJob(){ try{ localStorage.removeItem(VIDEO_JOB_KEY); }catch(e){} }
+
+const HTML_ESCAPES = {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"};
+function escapeHtml(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => HTML_ESCAPES[c]);
 }
 
 function renderDetectedVehicles(list){
@@ -754,19 +785,73 @@ function renderDetectedVehicles(list){
 
     body.innerHTML = "";
     list.forEach(item => {
-        const badgeClass = item.status === "MATCHED" ? "badge-success" : "badge-danger";
-        const ownerInfo = item.owner_name || "-";
-        const resultText = item.message || item.reason || "-";
+        const badgeClass = item.status === "MATCHED" ? "badge-success"
+                         : item.status === "MANUAL_REVIEW" ? "badge-warning" : "badge-danger";
+        const status = item.status === "MANUAL_REVIEW" ? "MANUAL REVIEW" : item.status;
         body.innerHTML += `
         <tr>
-            <td class="plate-mono">${item.plate_number}</td>
-            <td><span class="badge ${badgeClass}">${item.status}</span></td>
-            <td>${ownerInfo}</td>
-            <td>${resultText}</td>
+            <td class="plate-mono">${escapeHtml(item.plate_number)}</td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(status)}</span></td>
+            <td>${escapeHtml(item.owner_name || "-")}</td>
+            <td>${escapeHtml(item.message || item.reason || "-")}</td>
         </tr>`;
     });
 
     panel.style.display = "block";
+}
+
+function noticeHtml(text, kind){
+    const cls = kind === "error" ? "badge-danger" : "badge-warning";
+    return `<div class="badge ${cls}" style="display:block;white-space:normal;padding:10px 12px;margin:10px 0">${escapeHtml(text)}</div>`;
+}
+
+function showVideoNotice(text, kind){
+    document.getElementById("videoStats").innerHTML = noticeHtml(text, kind);
+}
+
+function renderVideoResult(data, notice){
+    const video = document.getElementById("processedVideo");
+    let videoNote = "";
+    if(data.processed_video){
+        video.src = "/" + data.processed_video;
+        video.style.display = "block";
+        if(data.browser_playable === false){
+            videoNote = `The annotated video format may not play in this browser - <a href="/${escapeHtml(data.processed_video)}" download>download it</a> instead.`;
+        }
+    } else {
+        video.removeAttribute("src");
+        video.style.display = "none";
+        if(data.annotated_video_expired){
+            videoNote = "The annotated video has been removed by the retention policy. Plate evidence and results are kept.";
+        }
+    }
+
+    const tile = (k, v) => `<div class="stat-tile"><div class="k">${k}</div><div class="v">${escapeHtml(v)}</div></div>`;
+    document.getElementById("videoStats").innerHTML = `
+        ${notice ? noticeHtml(notice, "warning") : ""}
+        <div class="stat-grid">
+            ${tile("Total Frames", data.total_frames)}
+            ${tile("Analysed Frames", data.analyzed_frames != null ? data.analyzed_frames : "-")}
+            ${tile("FPS", data.fps)}
+            ${tile("Resolution", data.resolution)}
+            ${tile("Matched Vehicles", data.matched)}
+            ${tile("Violations", data.violations)}
+            ${tile("Manual Reviews", data.manual_reviews != null ? data.manual_reviews : 0)}
+        </div>
+        ${data.truncated ? `<p style="margin-top:8px">Only the first part of the video was analysed (time limit reached or unreadable frames).</p>` : ""}
+        ${videoNote ? `<p style="margin-top:8px">${videoNote}</p>` : ""}
+    `;
+
+    renderDetectedVehicles(data.detected_vehicles);
+    loadDashboard();
+    loadTransactions();
+    loadViolations();
+}
+
+function finishVideo(){
+    clearTimeout(videoPollTimer);
+    stopVideoProcessingUI();
+    setVideoBusy(false);
 }
 
 async function scanVideo(){
@@ -779,65 +864,102 @@ async function scanVideo(){
         showToast("Please select a video first", "error");
         return;
     }
+    if(file.size > VIDEO_MAX_MB * 1024 * 1024){
+        showToast(`Video is larger than ${VIDEO_MAX_MB} MB. Please trim or compress it.`, "error");
+        return;
+    }
 
-    isProcessingVideo = true;
-    const btn = document.getElementById("processVideoBtn");
-    btn.disabled = true;
-    btn.textContent = "⏳ Processing...";
-
-    startVideoProcessingUI();
+    setVideoBusy(true);
+    startVideoProcessingUI("Uploading video...");
+    document.getElementById("videoStats").innerHTML = "";
+    document.getElementById("detectedVehiclesPanel").style.display = "none";
 
     const formData = new FormData();
     formData.append("file", file);
 
-    let data;
-    try{
-        const response = await fetch("/scan-video", {
-            method: "POST",
-            body: formData
-        });
-        data = await response.json();
-    } catch(err){
-        stopVideoProcessingUI();
-        isProcessingVideo = false;
-        btn.disabled = false;
-        btn.textContent = "🎥 Process Video";
-        showToast("Network error while processing video", "error");
+    const res = await fetchJson("/scan-video", { method: "POST", body: formData });
+    const data = res.data;
+
+    if(!data){
+        finishVideo();
+        showToast(res.message, "error");
+        showVideoNotice(res.message, "error");
+        return;
+    }
+    if(data.status === "duplicate"){
+        finishVideo();
+        renderVideoResult(data.result || {}, data.message);
+        showToast("This video was already processed - showing the earlier result", "warning");
+        return;
+    }
+    if(res.status === 409 && data.job_id){
+        showToast(data.message, "warning");
+        rememberVideoJob(data.job_id);
+        pollVideoJob(data.job_id);
+        return;
+    }
+    if(!res.ok || !data.job_id){
+        finishVideo();
+        showToast(data.message || "Video could not be accepted", "error");
+        showVideoNotice(data.message || "Video could not be accepted", "error");
         return;
     }
 
-    stopVideoProcessingUI();
-    isProcessingVideo = false;
-    btn.disabled = false;
-    btn.textContent = "🎥 Process Video";
-
-    if(!data.success){
-        showToast(data.message || "Video processing failed", "error");
-        return;
-    }
-
-    const video = document.getElementById("processedVideo");
-    video.src = "/" + data.processed_video;
-    video.style.display = "block";
-
-    document.getElementById("videoStats").innerHTML = `
-        <div class="stat-grid">
-            <div class="stat-tile"><div class="k">Total Frames</div><div class="v">${data.total_frames}</div></div>
-            <div class="stat-tile"><div class="k">FPS</div><div class="v">${data.fps}</div></div>
-            <div class="stat-tile"><div class="k">Resolution</div><div class="v">${data.resolution}</div></div>
-            <div class="stat-tile"><div class="k">Matched Vehicles</div><div class="v">${data.matched}</div></div>
-            <div class="stat-tile"><div class="k">Violations</div><div class="v">${data.violations}</div></div>
-        </div>
-    `;
-
-    renderDetectedVehicles(data.detected_vehicles);
-
-    showToast("Video processing complete", "success");
-
-    loadDashboard();
-    loadTransactions();
-    loadViolations();
+    rememberVideoJob(data.job_id);
+    setVideoStage(data.queue_position > 1 ? "Queued - waiting for the previous video to finish..." : "Starting analysis...");
+    pollVideoJob(data.job_id);
 }
+
+async function pollVideoJob(jobId){
+    clearTimeout(videoPollTimer);
+    const res = await fetchJson("/video-jobs/" + encodeURIComponent(jobId));
+
+    if(res.status === 404){
+        forgetVideoJob();
+        finishVideo();
+        showToast((res.data && res.data.message) || "Video job not found", "error");
+        return;
+    }
+    if(!res.data){
+        // Server restarting or briefly unreachable: keep trying.
+        setVideoStage("Waiting for the server... (" + res.message + ")");
+        videoPollTimer = setTimeout(() => pollVideoJob(jobId), 5000);
+        return;
+    }
+
+    const job = res.data;
+    if(job.status === "queued"){
+        setVideoStage("Queued - waiting for the previous video to finish...");
+    } else if(job.status === "running"){
+        const frames = job.frames_analyzed ? ` · ${job.frames_analyzed} / ~${job.frames_expected} frames` : "";
+        setVideoStage(`Analysing video... ${job.progress || 0}%${frames}`);
+    } else if(job.status === "completed" || job.status === "duplicate"){
+        forgetVideoJob();
+        finishVideo();
+        renderVideoResult(job.result || {}, job.status === "duplicate" ? job.message : null);
+        showToast("Video processing complete", "success");
+        return;
+    } else {
+        forgetVideoJob();
+        finishVideo();
+        const msg = (job.error && job.error.message) || "Video processing failed";
+        showToast(msg, "error");
+        showVideoNotice(msg, "error");
+        return;
+    }
+    videoPollTimer = setTimeout(() => pollVideoJob(jobId), 2000);
+}
+
+// Reconnect to a job that was running when the page was reloaded.
+(function resumeVideoJob(){
+    let id = null;
+    try{ id = localStorage.getItem(VIDEO_JOB_KEY); }catch(e){}
+    if(id){
+        setVideoBusy(true);
+        startVideoProcessingUI("Reconnecting to your video job...");
+        pollVideoJob(id);
+    }
+})();
 </script>
 
 </body>

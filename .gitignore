@@ -49,3 +49,7 @@ datasets/
 
 # Runtime data on the server (bind-mounted into the app container)
 runtime/
+
+# Local video job/temporary data (bind-mounted from ./runtime in production)
+videos/
+tests/integration/results.json

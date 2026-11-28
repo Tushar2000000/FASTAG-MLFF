@@ -1,6 +1,6 @@
 from fastapi import APIRouter, UploadFile, File
-import os
-import shutil
+from fastapi.responses import JSONResponse
+from app.services.image_io import ImageValidationError, save_image_upload
 from app.database.db import delete_vehicle
 from app.database.db import search_vehicle
 from app.database.db import update_vehicle
@@ -67,18 +67,17 @@ def get_fastag(plate_number: str):
         plate_number
     )
 @router.post("/upload")
-async def upload_vehicle_image(file: UploadFile = File(...)):
+def upload_vehicle_image(file: UploadFile = File(...)):
+    # Same safe upload handling as /scan-image; plain `def` so OCR runs in
+    # the thread pool instead of blocking the event loop.
+    try:
+        file_path = save_image_upload(file)
+    except ImageValidationError as e:
+        return JSONResponse(status_code=e.http_status, content=e.to_response())
+    finally:
+        file.file.close()
 
-    os.makedirs("uploads", exist_ok=True)
-
-    file_path = f"uploads/{file.filename}"
-
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    result = scan_anpr(file_path)
-
-    return result
+    return scan_anpr(file_path)
 @router.get("/search/{plate_number}")
 def search(plate_number: str):
 

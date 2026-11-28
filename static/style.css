@@ -543,6 +543,7 @@ table.data-table{
 /* legacy .success / .danger spans used by dashboard.html inline result card */
 span.success{ background:var(--green-600); color:#fff; padding:6px 14px; border-radius:var(--radius-pill); font-weight:700; font-size:12.5px; }
 span.danger{ background:var(--danger-600); color:#fff; padding:6px 14px; border-radius:var(--radius-pill); font-weight:700; font-size:12.5px; }
+span.warning{ background:var(--saffron-600); color:#fff; padding:6px 14px; border-radius:var(--radius-pill); font-weight:700; font-size:12.5px; }
 
 /* =====================================================================
    UPLOAD / DROPZONE
@@ -765,6 +766,7 @@ video#processedVideo{
 }
 .toast.success{ border-left-color:var(--green-600); }
 .toast.error{ border-left-color:var(--danger-600); }
+.toast.warning{ border-left-color:var(--saffron-600); }
 @keyframes toastIn{ from{ opacity:0; transform:translateX(16px);} to{ opacity:1; transform:translateX(0);} }
 
 /* =====================================================================
