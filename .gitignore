@@ -46,3 +46,6 @@ datasets/
 # Local backup/experimental files
 *_OPTIMIZED.py
 *_WORKING.py
+
+# Runtime data on the server (bind-mounted into the app container)
+runtime/

@@ -1,10 +1,11 @@
-version: "3.9"
-
 services:
 
   app:
 
-    build: .
+    # Built by GitHub Actions and published to GHCR. Do not build on the server.
+    image: ghcr.io/tushar2000000/fastag-mlff:latest
+
+    restart: unless-stopped
 
     ports:
       - "8000:8000"
@@ -14,6 +15,15 @@ services:
 
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/fastag_mlff
+
+    # Runtime files live on the host so they survive image updates.
+    volumes:
+      - ./runtime/uploads:/app/uploads
+      - ./runtime/processed:/app/processed
+      - ./runtime/processed_video:/app/processed_video
+      - ./runtime/videos:/app/videos
+      - ./runtime/easyocr:/root/.EasyOCR
+      - ./runtime/paddleocr:/root/.paddleocr
 
   db:
 
