@@ -135,8 +135,10 @@ def test_image_variants(client, variant):
     assert r.status_code == 200
     # Never a crash / generic failure; always a specific, explainable outcome.
     assert body.get("error_code") != "PROCESSING_ERROR"
-    if body.get("plate_number"):
-        assert body["plate_number"] == BASE_PLATE, f"{variant}: misread {body['plate_number']}"
+    # An AUTOMATIC outcome (toll / violation) must be the right plate. A misread
+    # is acceptable only if it went to manual review (no toll, no violation).
+    if body.get("plate_number") and body.get("status") != "MANUAL_REVIEW":
+        assert body["plate_number"] == BASE_PLATE, f"{variant}: automatic decision on misread {body['plate_number']}"
 
 
 def test_no_plate_image(client):

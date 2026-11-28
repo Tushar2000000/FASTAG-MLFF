@@ -368,6 +368,20 @@ def _detect_boxes(pil_img):
     boxes = run(640)
     if not boxes and max(small_bgr.shape[:2]) > 1000:
         boxes = run(1280)  # large photo, small plate
+    if not boxes:
+        # Dark / low-contrast photo: the detector misses plates it would find
+        # in a normally exposed image. Retry on a brightness-corrected copy
+        # (boxes are still mapped back to and cropped from the original).
+        gray_mean = float(cv2.cvtColor(small_bgr, cv2.COLOR_BGR2GRAY).mean())
+        if gray_mean < 100:
+            gamma = max(0.3, min(0.8, np.log(115 / 255) / np.log(max(gray_mean, 1) / 255)))
+            lut = np.array([((i / 255.0) ** gamma) * 255 for i in range(256)], np.uint8)
+            lab = cv2.cvtColor(cv2.LUT(small_bgr, lut), cv2.COLOR_BGR2LAB)
+            lab[..., 0] = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(lab[..., 0])
+            original_small = small_bgr
+            small_bgr = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+            boxes = run(640)
+            small_bgr = original_small
     plausible = []
     for conf, x1, y1, x2, y2 in sorted(boxes, reverse=True):
         w, h = x2 - x1, y2 - y1

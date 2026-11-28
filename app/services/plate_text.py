@@ -109,6 +109,9 @@ def _standard_options(text):
                     # confused with 1 and 0), so such a split is wrong.
                     if "I" in fixed[2] or "O" in fixed[2]:
                         continue
+                    # RTO codes run 1..99; "0" / "00" do not exist.
+                    if int(fixed[1]) == 0:
+                        continue
                     if fixed[0] in STATE_CODES:
                         cand = "".join(fixed)
                         if STANDARD_REGEX.match(cand) or SHORT_NUMBER_REGEX.match(cand):

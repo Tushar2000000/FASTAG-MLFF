@@ -62,6 +62,16 @@ def test_short_number_plates_are_valid_but_flagged():
     assert not is_short_number("MH12AB1234")
 
 
+def test_rto_zero_does_not_exist():
+    # Seen on a blurred image: "MH0ZFE4970" must not be accepted with RTO "0".
+    assert normalize_plate_candidate("MH0ZFE4970") == "MH02FE4970"
+    assert normalize_plate_candidate("MH00AB1234") is None
+
+
+def test_series_never_contains_i_or_o():
+    assert normalize_plate_candidate("PB1IBG7347") == "PB11BG7347"
+
+
 def test_garbled_number_block_is_not_invented():
     # Two letters in the number block would need two letter->digit fixes.
     assert normalize_plate_candidate("MH12ABAB") is None
