@@ -37,6 +37,7 @@ from app.services.anpr_service import (
     deskew_plate, is_valid_indian_plate, ocr_ensemble_read, ocr_read_adaptive,
     variance_of_laplacian,
 )
+from app.services.plate_tracker import PlateTracker
 from app.services.toll_service import calculate_toll
 from app.utils.logger import logger
 from app.utils.storage import PROCESSED_VIDEO_DIR, TMP_DIR, ensure_dirs, remove_quietly
@@ -45,10 +46,16 @@ from app.utils.storage import PROCESSED_VIDEO_DIR, TMP_DIR, ensure_dirs, remove_
 # CONFIG
 # =====================================================================
 MODEL_PATH = "ai_models/best.pt"
-TRACKER_CFG = "bytetrack.yaml"
 DETECT_IMGSZ = 640
 
-DETECTION_CONF = 0.45
+# ByteTrack's strength is a second association pass that keeps LOW-score
+# detections attached to existing tracks. Filtering detections at 0.45 before
+# the tracker (as before) removed that pass: with plate confidence swinging
+# 0.1-0.7 frame to frame, tracks were never confirmed and nothing was OCR'd.
+# The tracker now sees everything >= TRACKER_INPUT_CONF; only boxes >=
+# DETECTION_CONF are used as OCR crops / evidence.
+TRACKER_INPUT_CONF = 0.10
+DETECTION_CONF = 0.25
 MIN_PLATE_W, MIN_PLATE_H = 60, 18
 ASPECT_RATIO_RANGE = (1.5, 6.5)
 CROP_PAD_RATIO = 0.04
@@ -159,8 +166,13 @@ def pick_codec():
                         w.write(frame)
                 w.release()
                 if ok and os.path.exists(path) and os.path.getsize(path) > 0:
-                    _CODEC = (fourcc, ext, playable)
-                    break
+                    # Only accept a codec whose output can be decoded again.
+                    cap = cv2.VideoCapture(path)
+                    readable = cap.isOpened() and cap.read()[0]
+                    cap.release()
+                    if readable:
+                        _CODEC = (fourcc, ext, playable)
+                        break
             except Exception:
                 pass
             finally:
@@ -174,17 +186,6 @@ def pick_codec():
 # =====================================================================
 # tracking helpers
 # =====================================================================
-def _reset_tracker_state():
-    try:
-        predictor = getattr(model, "predictor", None)
-        trackers = getattr(predictor, "trackers", None) if predictor is not None else None
-        if trackers:
-            for t in trackers:
-                t.reset()
-    except Exception as e:
-        logger.warning(f"[Video] Tracker reset skipped: {e}")
-
-
 def _dhash(gray):
     small = cv2.resize(gray, (9, 8), interpolation=cv2.INTER_AREA)
     bits = (small[:, 1:] > small[:, :-1]).flatten()
@@ -294,7 +295,6 @@ def process_video(video_path, progress_cb=None, ledger=None, output_basename=Non
 
 def _process_video_impl(video_path, progress_cb, ledger, output_basename, stop_event):
     t_start = time.time()
-    _reset_tracker_state()
     known_plates = get_all_plate_numbers()
     info = probe_video(video_path)
 
@@ -310,6 +310,7 @@ def _process_video_impl(video_path, progress_cb, ledger, output_basename, stop_e
     max_frame_index = int(fps * VIDEO_MAX_SECONDS)
     expected_analyzed = max(1, int((info["frame_count"] or max_frame_index) / step))
     track_timeout = max(3, int(round(TRACK_MISSING_SECONDS * analysis_fps)))
+    tracker = PlateTracker(start_conf=DETECTION_CONF, max_misses=track_timeout + 2)
 
     out_scale = min(1.0, VIDEO_ANNOTATED_MAX_WIDTH / width)
     out_w, out_h = int(width * out_scale) // 2 * 2, int(height * out_scale) // 2 * 2
@@ -456,61 +457,62 @@ def _process_video_impl(video_path, progress_cb, ledger, output_basename, stop_e
                 continue
             prev_thumb = thumb
 
-            results = model.track(frame, conf=DETECTION_CONF, persist=True, tracker=TRACKER_CFG,
-                                  imgsz=DETECT_IMGSZ, verbose=False)
+            results = model(frame, conf=TRACKER_INPUT_CONF, imgsz=DETECT_IMGSZ, verbose=False)
             out = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA) if writer is not None else None
             seen = set()
-            boxes = results[0].boxes
-            if boxes is not None:
-                for box in boxes:
-                    if box.id is None:
-                        continue
-                    track_id, conf = int(box.id), float(box.conf)
-                    if conf < DETECTION_CONF:
-                        continue
-                    x1, y1, x2, y2 = map(int, box.xyxy[0])
-                    x1, y1, x2, y2 = max(0, x1), max(0, y1), min(width, x2), min(height, y2)
-                    if x2 <= x1 or y2 <= y1:
-                        continue
-                    px, py = int((x2 - x1) * CROP_PAD_RATIO), int((y2 - y1) * CROP_PAD_RATIO)
-                    crop = frame[max(0, y1 - py):min(height, y2 + py), max(0, x1 - px):min(width, x2 + px)]
-                    if crop.size == 0:
-                        continue
-                    h, w = crop.shape[:2]
-                    if w < MIN_PLATE_W or h < MIN_PLATE_H or not (ASPECT_RATIO_RANGE[0] <= w / h <= ASPECT_RATIO_RANGE[1]):
-                        continue
-                    seen.add(track_id)
-                    agg = aggregators.get(track_id)
-                    if agg is None:
-                        agg = aggregators[track_id] = TrackAggregator(track_id)
-                    agg.frames_missing = 0
-                    if out is not None:
-                        s = out_scale
-                        cv2.rectangle(out, (int(x1 * s), int(y1 * s)), (int(x2 * s), int(y2 * s)), (0, 255, 0), 2)
-                        cv2.putText(out, f"ID:{track_id} {conf:.2f}", (int(x1 * s), max(16, int(y1 * s) - 6)),
-                                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-                    if agg.finalized or agg.evidence_locked:
-                        continue
-                    aligned = deskew_plate(crop.copy())
-                    gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
-                    sharpness = variance_of_laplacian(gray)
-                    agg.consider_crop(aligned, sharpness)
-                    if agg.should_run_ocr():
-                        h_now = _dhash(gray)
-                        if agg.last_ocr_hash is not None and bin(h_now ^ agg.last_ocr_hash).count("1") <= SIMILAR_CROP_HAMMING:
-                            ocr_skipped_similar += 1
-                        else:
-                            agg.last_ocr_hash = h_now
-                            agg.frames_since_ocr = 0
-                            ocr_calls += 1
-                            agg.add_candidates(ocr_read_adaptive(aligned, precomputed_sharpness=sharpness))
-                            agg.maybe_lock_evidence()
+            dets = []
+            for b in results[0].boxes:
+                x1, y1, x2, y2 = map(int, b.xyxy[0])
+                x1, y1, x2, y2 = max(0, x1), max(0, y1), min(width, x2), min(height, y2)
+                if x2 > x1 and y2 > y1:
+                    dets.append((x1, y1, x2, y2, float(b.conf)))
+            for track_id, (x1, y1, x2, y2, conf) in tracker.update(dets):
+                if conf < DETECTION_CONF:
+                    # Weak detection of an existing track: keep the track
+                    # alive, but don't use this crop as OCR evidence.
+                    if track_id in aggregators:
+                        seen.add(track_id)
+                        aggregators[track_id].frames_missing = 0
+                    continue
+                px, py = int((x2 - x1) * CROP_PAD_RATIO), int((y2 - y1) * CROP_PAD_RATIO)
+                crop = frame[max(0, y1 - py):min(height, y2 + py), max(0, x1 - px):min(width, x2 + px)]
+                if crop.size == 0:
+                    continue
+                h, w = crop.shape[:2]
+                if w < MIN_PLATE_W or h < MIN_PLATE_H or not (ASPECT_RATIO_RANGE[0] <= w / h <= ASPECT_RATIO_RANGE[1]):
+                    continue
+                seen.add(track_id)
+                agg = aggregators.get(track_id)
+                if agg is None:
+                    agg = aggregators[track_id] = TrackAggregator(track_id)
+                agg.frames_missing = 0
+                if out is not None:
+                    s = out_scale
+                    cv2.rectangle(out, (int(x1 * s), int(y1 * s)), (int(x2 * s), int(y2 * s)), (0, 255, 0), 2)
+                    cv2.putText(out, f"ID:{track_id} {conf:.2f}", (int(x1 * s), max(16, int(y1 * s) - 6)),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                if agg.finalized or agg.evidence_locked:
+                    continue
+                aligned = deskew_plate(crop.copy())
+                gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
+                sharpness = variance_of_laplacian(gray)
+                agg.consider_crop(aligned, sharpness)
+                if agg.should_run_ocr():
+                    h_now = _dhash(gray)
+                    if agg.last_ocr_hash is not None and bin(h_now ^ agg.last_ocr_hash).count("1") <= SIMILAR_CROP_HAMMING:
+                        ocr_skipped_similar += 1
                     else:
-                        agg.frames_since_ocr += 1
-                    if (y1 + y2) // 2 > line_y + TOLL_LINE_MARGIN:
-                        agg.crossed_line = True
-                        if agg.is_ready():
-                            finalize(track_id, agg)
+                        agg.last_ocr_hash = h_now
+                        agg.frames_since_ocr = 0
+                        ocr_calls += 1
+                        agg.add_candidates(ocr_read_adaptive(aligned, precomputed_sharpness=sharpness))
+                        agg.maybe_lock_evidence()
+                else:
+                    agg.frames_since_ocr += 1
+                if (y1 + y2) // 2 > line_y + TOLL_LINE_MARGIN:
+                    agg.crossed_line = True
+                    if agg.is_ready():
+                        finalize(track_id, agg)
 
             for track_id, agg in list(aggregators.items()):
                 if track_id in seen:
@@ -519,6 +521,7 @@ def _process_video_impl(video_path, progress_cb, ledger, output_basename, stop_e
                 if agg.frames_missing > track_timeout:
                     finalize(track_id, agg)
                     del aggregators[track_id]
+                    tracker.drop(track_id)
 
             if out is not None:
                 ly = int(line_y * out_scale)
