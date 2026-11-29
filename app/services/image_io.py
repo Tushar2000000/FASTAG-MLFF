@@ -71,6 +71,24 @@ def inspect_image(path):
     return fmt, w, h
 
 
+def check_decodable(path, fmt):
+    """
+    Pillow's verify() does not notice a truncated JPEG. Decode it at 1/8
+    scale (reads the whole file, ~1/64 of the memory of a full decode) so a
+    damaged upload is rejected at upload time with a clear error.
+    PNG/WEBP/BMP integrity is already covered by verify().
+    """
+    if fmt not in ("JPEG", "MPO"):
+        return
+    try:
+        with Image.open(path) as img:
+            w, h = img.size
+            img.draft("RGB", (max(1, w // 8), max(1, h // 8)))
+            img.load()
+    except (OSError, ValueError, SyntaxError) as e:
+        raise ImageValidationError("INVALID_FILE", f"The image file is damaged or incomplete ({e}).")
+
+
 def save_image_upload(upload):
     """
     Stream an UploadFile to uploads/<uuid>.<ext>, enforcing the size limit,
@@ -94,6 +112,7 @@ def save_image_upload(upload):
                         f"Image file is larger than {IMAGE_MAX_BYTES // MB} MB.", 413)
                 out.write(chunk)
         fmt, _w, _h = inspect_image(part)
+        check_decodable(part, fmt)
         final = os.path.join(UPLOADS_DIR, token + ALLOWED_FORMATS[fmt])
         os.replace(part, final)
         return final

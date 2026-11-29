@@ -63,6 +63,7 @@ DETECT_CONF = 0.25
 MAX_BOXES = 3
 CROP_PAD_X, CROP_PAD_Y = 0.06, 0.12
 MIN_CROP_W, MIN_CROP_H = 30, 10
+IMAGE_OCR_BUDGET_SECONDS = 30
 
 Candidate = namedtuple("Candidate", "plate conf engine tag raw subs")
 
@@ -458,7 +459,12 @@ def analyze_image(pil_img):
     boxes, small_bgr, scale = _detect_boxes(pil_img)
     out = {"boxes": boxes, "small_bgr": small_bgr, "scale": scale, "best": None,
            "best_idx": 0, "crop": None, "raw": [], "too_small": 0, "det_conf": 0.0}
+    t0 = time.time()
     for i, box in enumerate(boxes):
+        if i > 0 and time.time() - t0 > IMAGE_OCR_BUDGET_SECONDS:
+            # Bound worst-case latency (e.g. many false boxes on a photo with
+            # no plate); the most confident boxes are always tried first.
+            break
         crop, (x1, y1, x2, y2) = _crop(pil_img, box)
         if (x2 - x1) < MIN_CROP_W or (y2 - y1) < MIN_CROP_H:
             out["too_small"] += 1

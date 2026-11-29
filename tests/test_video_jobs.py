@@ -204,6 +204,19 @@ def test_graceful_shutdown_interrupts_running_job(mgr):
     assert FAKE.db_calls == []
 
 
+def test_worker_restarts_cleanly_after_stop(mgr):
+    """A stop() wake-up marker left in the queue must not kill the next worker."""
+    FAKE.block = threading.Event()
+    mgr.start()
+    _, b1 = mgr.submit(upload(b"first" * 100))
+    wait_status(mgr, b1["job_id"], {"running"})
+    mgr.stop(timeout=5)                       # job interrupted; marker may remain queued
+    FAKE.block = None
+    mgr.start()
+    _, b2 = mgr.submit(upload(b"second" * 100))
+    assert wait_status(mgr, b2["job_id"], {"completed"})["status"] == "completed"
+
+
 def test_only_one_job_runs_at_a_time(mgr, monkeypatch):
     from app.services import video_jobs
     monkeypatch.setattr(video_jobs, "VIDEO_MAX_PENDING_JOBS", 3)

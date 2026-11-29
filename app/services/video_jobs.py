@@ -263,7 +263,11 @@ class VideoJobManager:
         while not self._stop.is_set():
             job_id = self._queue.get()
             if job_id is None:
-                break
+                # Wake-up marker from stop(). A marker left over from an
+                # earlier stop() must not end a freshly started worker.
+                if self._stop.is_set():
+                    break
+                continue
             try:
                 self._run(job_id)
             except Exception:
