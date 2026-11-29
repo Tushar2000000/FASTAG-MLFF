@@ -45,6 +45,7 @@ from app.services.plate_text import (  # re-exported for existing importers
     normalize_plate_candidate, normalize_plate_detailed, strip_noise,
 )
 from app.utils.logger import logger
+from app.utils.memory import release_memory
 from app.utils.storage import PROCESSED_DIR, ensure_dirs
 
 # --------------------------------------------------------------------- models
@@ -88,7 +89,26 @@ def _order_rows(items):
     return out
 
 
+# PaddleOCR keeps internal buffers for every new input shape it sees, so
+# variable-width crops made its memory grow with each new width (+100 MB
+# steps measured). Padding OCR inputs to a few fixed sizes bounds the set
+# of shapes, so memory plateaus early. Padding is on the right/bottom with
+# replicated edge pixels: no new edges, text coordinates unchanged.
+_PAD_WIDTHS = (256, 384, 512, 640, 768, 896, 960)
+_PAD_HEIGHTS = (96, 192)
+
+
+def _bucket_pad(img):
+    h, w = img.shape[:2]
+    tw = next((b for b in _PAD_WIDTHS if b >= w), w)
+    th = next((b for b in _PAD_HEIGHTS if b >= h), h)
+    if (tw, th) == (w, h):
+        return img
+    return cv2.copyMakeBorder(img, 0, th - h, 0, tw - w, cv2.BORDER_REPLICATE)
+
+
 def _paddle_rows(img, det=True):
+    img = _bucket_pad(img)
     with OCR_LOCK:
         res = paddle.ocr(img, det=det, cls=False)
     if not res or res[0] is None:
@@ -109,6 +129,7 @@ def _paddle_rows(img, det=True):
 
 
 def _easy_rows(img):
+    img = _bucket_pad(img)
     with OCR_LOCK:
         res = easy.readtext(img, allowlist=_ALNUM, paragraph=False)
     items = []
@@ -152,7 +173,7 @@ def normalize_crop(crop_bgr):
         return crop_bgr
     two_row = (w / h) < 2.6
     target_h = 180 if two_row else 96
-    scale = min(target_h / h, 4.0, 1100.0 / w)
+    scale = min(target_h / h, 4.0, float(_PAD_WIDTHS[-1]) / w)
     if abs(scale - 1.0) < 0.05:
         return crop_bgr
     interp = cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA
@@ -447,6 +468,7 @@ def scan_anpr(image_path=None, frame=None):
         logger.exception("[ANPR] Unexpected error during image scan")
         return _fail("PROCESSING_ERROR", "An internal error occurred while processing the image. Please try again.")
     finally:
+        release_memory()
         _IMAGE_SLOT.release()
 
 

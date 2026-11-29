@@ -40,6 +40,7 @@ from app.services.anpr_service import (
 from app.services.plate_tracker import PlateTracker
 from app.services.toll_service import calculate_toll
 from app.utils.logger import logger
+from app.utils.memory import release_memory
 from app.utils.storage import PROCESSED_VIDEO_DIR, TMP_DIR, ensure_dirs, remove_quietly
 
 # =====================================================================
@@ -533,6 +534,8 @@ def _process_video_impl(video_path, progress_cb, ledger, output_basename, stop_e
                 writer.write(out)
                 last_out = out
 
+            if analyzed % 25 == 0:
+                release_memory()
             if progress_cb is not None and analyzed % 10 == 0:
                 progress_cb(min(99, int(100 * analyzed / expected_analyzed)), analyzed, expected_analyzed)
 
@@ -543,6 +546,7 @@ def _process_video_impl(video_path, progress_cb, ledger, output_basename, stop_e
         cap.release()
         if writer is not None:
             writer.release()
+        release_memory()
         if not ok_finished:
             remove_quietly(output_path)
 
