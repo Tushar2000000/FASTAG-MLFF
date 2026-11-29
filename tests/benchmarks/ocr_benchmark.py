@@ -66,6 +66,7 @@ def load_labels(path):
 def new_pipeline():
     from app.services import anpr_service as A
     from app.services.image_io import ImageValidationError, load_image_rgb
+    from app.utils.memory import release_memory
 
     def run(path):
         try:
@@ -76,6 +77,7 @@ def new_pipeline():
             a = A.analyze_image(img)
         finally:
             img.close()
+            release_memory()  # same as scan_anpr does in production
         best = a["best"]
         if not a["boxes"]:
             return {"pred": None, "note": "NO_PLATE_DETECTED"}
