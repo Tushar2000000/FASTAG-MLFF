@@ -90,6 +90,14 @@ def base():
 
 @pytest.fixture(scope="module")
 def client():
+    # The test videos are generated identically on every run, so fingerprints
+    # from a previous LOCAL run would (correctly) mark them as duplicates.
+    # Start from empty local job state. This only ever runs against the local
+    # checkout + local test DB (asserted at import time).
+    import shutil
+    for d in ("videos/jobs", "videos/fingerprints", "videos/incoming"):
+        shutil.rmtree(d, ignore_errors=True)
+        os.makedirs(d, exist_ok=True)
     with TestClient(main.app) as c:     # runs startup -> video worker
         yield c
     os.makedirs(os.path.dirname(RESULTS_PATH), exist_ok=True)
