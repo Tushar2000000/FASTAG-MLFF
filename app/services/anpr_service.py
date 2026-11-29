@@ -41,7 +41,7 @@ from app.services.anpr_config import (
 )
 from app.services.image_io import ImageValidationError, load_image_rgb
 from app.services.plate_text import (  # re-exported for existing importers
-    STATE_CODES, is_short_number, is_valid_indian_plate, line_combinations,
+    STATE_CODES, is_ambiguous_format, is_short_number, is_valid_indian_plate, line_combinations,
     normalize_plate_candidate, normalize_plate_detailed, strip_noise,
 )
 from app.utils.logger import logger
@@ -296,7 +296,7 @@ def assess_candidates(cands):
     sup = support(lst)
     rivals = [p for p in ranked[1:] if max(c.conf for c in by_plate[p]) >= OCR_RIVAL_CONFIDENCE]
     high = (sup >= 2 and best_c.conf >= OCR_HIGH_CONFIDENCE and not rivals
-            and not is_short_number(best))
+            and not is_ambiguous_format(best))
     return {
         "text": best,
         "confidence": round(best_c.conf * 100, 2),

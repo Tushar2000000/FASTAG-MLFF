@@ -43,6 +43,14 @@ def test_short_number_never_auto_actioned_even_if_reported_high():
     assert d.action == P.MANUAL_REVIEW and d.reason_code == "LOW_CONFIDENCE"
 
 
+@pytest.mark.parametrize("plate", ["DN090143", "ML050057", "ML064696"])
+def test_series_less_plates_never_auto_actioned(plate):
+    # Benchmark: DN09D1438 and ML05D0571 were read unanimously as series-less
+    # plates. The format is legitimate but must always go to manual review.
+    d = P.decide(plate, high_confidence=True, known_plates=KNOWN + [plate])
+    assert d.action == P.MANUAL_REVIEW
+
+
 def test_no_registry():
     assert P.decide("KA05MN7788", True, []).action == P.NO_REGISTRY
 

@@ -188,6 +188,23 @@ def is_short_number(text):
     return bool(text) and bool(SHORT_NUMBER_REGEX.match(text)) and not STANDARD_REGEX.match(text)
 
 
+_SERIES_LESS_REGEX = re.compile(r"^[A-Z]{2}[0-9]{1,2}[0-9]{4}$")
+
+
+def is_series_less(text):
+    """Valid older format with no series letters (e.g. ML064696). Benchmarking
+    showed this is exactly what a misread/dropped series letter produces
+    (DN09D1438 -> DN090143, ML05D0571 -> ML050057, both read unanimously),
+    so it must never be auto-actioned either."""
+    return bool(text) and bool(_SERIES_LESS_REGEX.match(text))
+
+
+def is_ambiguous_format(text):
+    """Plate formats that a truncated or misread plate commonly turns into.
+    Such reads always go to manual review, however confident the OCR is."""
+    return is_short_number(text) or is_series_less(text)
+
+
 def line_combinations(lines):
     """
     OCR engines return one entry per text line. Two-row plates (bikes,

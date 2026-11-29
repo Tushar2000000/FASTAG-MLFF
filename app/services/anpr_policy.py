@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from rapidfuzz import process
 
 from app.services.anpr_config import UNREGISTERED_MAX_SCORE
-from app.services.plate_text import is_short_number, normalize_registered
+from app.services.plate_text import is_ambiguous_format, normalize_registered
 
 REGISTERED = "REGISTERED"
 UNREGISTERED = "UNREGISTERED"
@@ -46,9 +46,10 @@ def decide(ocr_plate, high_confidence, known_plates):
     candidates = process.extract(ocr_plate, known_plates, limit=5) if known_plates else []
     closest = candidates[0] if candidates else None
 
-    # A number with fewer than 4 digits is a real plate format but looks
-    # exactly like a truncated read: never act on it automatically.
-    if is_short_number(norm):
+    # Short numbers (KL41M93) and series-less plates (ML064696) are real
+    # formats, but they are also what a truncated or misread plate turns into:
+    # never act on them automatically.
+    if is_ambiguous_format(norm):
         high_confidence = False
 
     if not high_confidence:
