@@ -21,6 +21,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/tushar2000000/fastag-mlff
+  PUBLIC_URL: https://fastag-mlff-tushar.duckdns.org
 
 jobs:
   build:
@@ -152,13 +153,13 @@ jobs:
             "GHCR_USER='$GHCR_USER' bash /tmp/fastag-deploy.sh; rc=\$?; rm -f /tmp/fastag-deploy.sh; exit \$rc"
 
       - name: Verify public endpoint
-        env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
-          # Public traffic goes through nginx on port 80.
-          code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "http://$EC2_HOST/" || true)
-          echo "HTTP $code from http://<EC2_HOST>/"
-          [ "$code" = "200" ] || { echo "::error::Public endpoint check failed (HTTP $code)"; exit 1; }
+          # nginx serves the app only for its domain name; the bare IP returns
+          # nginx's default page, so check the real dashboard through the domain.
+          code=$(curl -s -o /tmp/page -m 20 -w '%{http_code}' "$PUBLIC_URL/dashboard" || true)
+          echo "HTTP $code from $PUBLIC_URL/dashboard"
+          [ "$code" = "200" ] || { echo "::error::Public dashboard check failed (HTTP $code)"; exit 1; }
+          grep -qi "<html" /tmp/page || { echo "::error::Public dashboard did not return a page"; exit 1; }
 
       - name: Remove SSH key
         if: always()
